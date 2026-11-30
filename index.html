@@ -124,7 +124,19 @@ function search(){const toks=norm(st.q).split(/\s+/).filter(t=>t.length>1);
  if(toks.length){L=L.map(r=>{let sc=0;for(const t of toks){const al=[t,...(SYN[t]||[])];const hit=al.some(a=>r._t.includes(a));if(!hit)return null;sc+=al.some(a=>r._n.includes(a))?5:1}
   return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r)}
  return L}
-function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=encodeURIComponent([r.dir,r.loc,(r.j==='Lanús'||r.j==='Avellaneda')?r.j:'','Buenos Aires'].filter(Boolean).join(', '));
+/* Búsqueda para "Ver en mapa": toma la primera dirección y le quita aclaraciones, pisos y entrecalles. */
+function mapAddr(r){let d=String(r.dir||'').split('·')[0].trim();if(!d||/reservad|^a confirmar/i.test(d))return '';
+ d=d.replace(/^[^:\d]{2,45}:\s*/,'').replace(/\s*\([^)]*\)/g,'').replace(/\bN\.?\s?º\s*/gi,'').replace(/\bs\/n\b/gi,'').replace(/(\d+)[-\/]\d+/g,'$1')
+  .replace(/,\s*(anexo|piso|planta|of\.|oficina|locales?|(primer|segundo|tercer)\s+piso|\d+\.?\s?(º|°|er|o)?\s*piso)[^,]*/gi,'');
+ const num=/\d{3,}/.test(d);
+ d=num?d.replace(/\s+(entre|esq\.?)\s+[^,]*/i,'').replace(/(\d{3,})\s+y\s+[^,]*/,'$1'):d.replace(/\s+esq\.?\s+/i,' y ').replace(/\s+entre\s+([^,]+?)\s+y\s+[^,]*/i,' y $1');
+ return d.replace(/\s{2,}/g,' ').replace(/[,\s]+$/,'').trim()}
+function mapQ(r){const d=mapAddr(r);if(!d)return '';const loc=String(r.loc||'').replace(/\s*\([^)]*\)/g,'').trim();
+ const part=(r.j==='Lanús'||r.j==='Avellaneda')&&!(d+loc).includes(r.j)?r.j:'';
+ let s=[d,loc,part].filter(Boolean).join(', ').replace(/\bCABA\b/g,'Ciudad Autónoma de Buenos Aires');
+ s+=/Ciudad Autónoma|Calafate/.test(s)?', Argentina':', Provincia de Buenos Aires, Argentina';
+ return encodeURIComponent(s)}
+function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=mapQ(r);
  const deOnly=/domicilio electr/i.test(r.of);
  return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>${r._ed?' <span class="pill">Editado</span>':''}
  <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}</div><div class="bd">
@@ -136,7 +148,7 @@ function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=
  ${r.of?`<div class="${deOnly?'de':'kv'}">${deOnly?'':ic('doc')}<span><b>Oficios:</b> ${esc(r.of)}</span></div>`:''}
  ${v?`<div class="warn"><b>Dato a verificar.</b> ${esc(r.obs)}</div>`:''}
  <details class="more"><summary>Ver todos los datos</summary><dl>${[['Destinatarios',r.dest],['Referentes',r.ref],['Observaciones',v?'':r.obs],['Sitio web',r.web],['Estado',r.est],['Fuente',r.fue],['Fecha del dato',r.fec],['Fuente web',r.wsrc],['ID',r.id]].filter(x=>x[1]).map(([k,x])=>`<dt>${k}</dt><dd>${/^https:\/\/\S+$/.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x)}</dd>`).join('')}</dl></details></div>
- <div class="acts">${r.dir?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
+ <div class="acts">${q?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
  ${ws.map(n=>`<a class="btn" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`).join('')}
  ${r.mail?`<button class="btn" data-copy="${esc((r.mail.match(/[\w.+-]+@[\w.-]+\.\w+/)||[r.mail])[0])}">Copiar correo</button>`:''}
  ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}
@@ -190,12 +202,11 @@ function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.tur
 function vCorreos(){$('#app').innerHTML=`<h1>Correos para oficios</h1><p class="lead">${esc(D.sheets.correos.sub)}</p><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qc" type="search" placeholder="Filtrar por organismo o localidad" aria-label="Filtrar"></div><div id="rc">${sheet('correos',{drop:1})}</div>`;
  $('#qc').addEventListener('input',e=>{const t=norm(e.target.value);document.querySelectorAll('#rc tbody tr').forEach(tr=>tr.style.display=norm(tr.textContent).includes(t)?'':'none')})}
 function vMas(){const ver=R.filter(r=>r.est==='A verificar');
- $('#app').innerHTML=`<h1>Más información</h1><div class="chips">${[['dual','Dispositivo dual'],['spb','Unidades del SPB'],['docs','Documentos'],['fuentes','Fuentes'],['registro','Registro de cambios']].map(x=>`<a class="chip" href="#mas-${x[0]}">${x[1]}</a>`).join('')}</div>
+ $('#app').innerHTML=`<h1>Más información</h1><div class="chips">${[['dual','Dispositivo dual'],['spb','Unidades del SPB'],['docs','Documentos']].map(x=>`<a class="chip" href="#mas-${x[0]}">${x[1]}</a>`).join('')}</div>
  <h2 id="mas-dual">${esc(D.sheets.dual.title)}</h2><p class="lead">${esc(D.sheets.dual.sub)}</p>${sheet('dual')}
  <h2 id="mas-spb">${esc(D.sheets.spb.title)}</h2><p class="lead">${esc(D.sheets.spb.sub)}</p>${sheet('spb')}
  <h2 id="mas-docs">Documentos</h2>${sheet('docs')}
- ${isAdmin?`<div class="adminblock"><h2 id="mas-verif">Datos a verificar (visible solo en modo edición)</h2>${table({head:['Recurso','Jurisdicción','Qué hay que verificar'],rows:ver.map(r=>[r.n,r.j,r.obs])},true)}</div>`:''}
- <h2 id="mas-fuentes">Fuentes</h2>${sheet('fuentes')}<h2 id="mas-registro">Registro de cambios</h2>${sheet('registro')}`}
+ ${isAdmin?`<div class="adminblock"><h2 id="mas-verif">Datos a verificar (visible solo en modo edición)</h2>${table({head:['Recurso','Jurisdicción','Qué hay que verificar'],rows:ver.map(r=>[r.n,r.j,r.obs])},true)}</div>`:''}`}
 const FIELDS=[['n','Organismo / recurso'],['j','Jurisdicción','sel'],['a','Área temática','sel'],['s','Subárea'],['serv','Servicios y prestaciones','ta'],['dest','Destinatarios'],['dir','Dirección'],['loc','Localidad'],['tel','Teléfono'],['cel','Celular / WhatsApp'],['mail','Correo electrónico'],['web','Sitio web'],['hor','Horario'],['of','Recepción de oficios','ta'],['ref','Referentes'],['obs','Observaciones','ta'],['est','Estado del dato','sel'],['fue','Fuente'],['fec','Fecha del dato']];
 let curId=null;
 function openEdit(id){curId=id;const r=id?R.find(x=>x.id===id):{j:'Avellaneda',est:'Vigente según fuente',fec:new Date().toLocaleDateString('es-AR')};
