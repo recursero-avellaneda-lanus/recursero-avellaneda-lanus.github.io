@@ -107,7 +107,7 @@ const SYN={crianza:['crianza','parentalidad','familias'],violencia:['violencia',
  aborto:['ive','ile','interrupcion'],ive:['ive','ile','interrupcion'],calle:['situacion de calle','parador'],abogado:['patrocinio','abogac','defensoria','consultorio juridico'],
  abogada:['patrocinio','abogac','defensoria','consultorio juridico'],varones:['varones','masculinidad','re.ma'],masculinidades:['masculinidad','varones','re.ma']};
 let D=null,R=[],EDIT={},db=null,user=null,isAdmin=false;
-const st={q:'',j:'',a:''};
+const st={q:'',j:'',a:'',ex:''};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado: '+t.slice(0,60))}catch(e){toast('No se pudo copiar; seleccione el texto')}}
 const IC={pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
@@ -120,7 +120,7 @@ function merged(){const base=D.recursos.map(r=>EDIT[r.id]?{...r,...EDIT[r.id].f,
  for(const [id,e] of Object.entries(EDIT))if(!D.recursos.some(r=>r.id===id))base.push({id,...e.f,_ed:1,_del:e.deleted});
  return base.filter(r=>!r._del).map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
 function search(){const toks=norm(st.q).split(/\s+/).filter(t=>t.length>1);
- let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a));
+ let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a)&&(!st.ex||r.j!==st.ex));
  if(toks.length){L=L.map(r=>{let sc=0;for(const t of toks){const al=[t,...(SYN[t]||[])];const hit=al.some(a=>r._t.includes(a));if(!hit)return null;sc+=al.some(a=>r._n.includes(a))?5:1}
   return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r)}
  return L}
@@ -141,8 +141,8 @@ function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=
  ${r.mail?`<button class="btn" data-copy="${esc((r.mail.match(/[\w.+-]+@[\w.-]+\.\w+/)||[r.mail])[0])}">Copiar correo</button>`:''}
  ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}
  <button class="btn admin" data-edit="${esc(r.id)}">Editar</button></div></article>`}
-const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados y fiscalías','','Acceso a la justicia y organismos judiciales']];
-function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search();const idle=!st.q&&!st.j&&!st.a;
+const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados, fiscalías y defensorías','','','Departamento Judicial'],['Organismos provinciales y nacionales (informes y oficios)','','Acceso a la justicia y organismos judiciales','','Departamento Judicial']];
+function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search();const idle=!st.q&&!st.j&&!st.a&&!st.ex;
  $('#app').innerHTML=`<h1>¿Qué recurso necesita?</h1><p class="lead">Escriba una palabra: organismo, servicio, barrio, teléfono o tema. Ejemplos: crianza, internación, Servicio Local, Wilde, IOMA.</p>
  <div class="search">${'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'}<input id="q" type="search" autocomplete="off" placeholder="Escriba una palabra" value="${esc(st.q)}" aria-label="Buscar"></div>
  <div class="chips" role="group" aria-label="Jurisdicción">${JL.map(j=>`<button class="chip" data-j="${esc(j)}" aria-pressed="${st.j===j}"><span class="dot" style="background:${JC[j]}"></span>${esc(j==='Provincia de Buenos Aires'?'Provincia':j)}</button>`).join('')}</div>
@@ -151,14 +151,14 @@ function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search
  <div id="res"></div>`;
  drawRes();
  $('#q').addEventListener('input',e=>{st.q=e.target.value;drawRes()});
- document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{st.j=st.j===b.dataset.j?'':b.dataset.j;vBuscar()});
- $('#area').onchange=e=>{st.a=e.target.value;vBuscar()};
- $('#clr')&&($('#clr').onclick=()=>{st.q='';st.j='';st.a='';vBuscar()});
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{st.j=st.j===b.dataset.j?'':b.dataset.j;st.ex='';vBuscar()});
+ $('#area').onchange=e=>{st.a=e.target.value;st.ex='';vBuscar()};
+ $('#clr')&&($('#clr').onclick=()=>{st.q='';st.j='';st.a='';st.ex='';vBuscar()});
  $('#nuevo').onclick=()=>openEdit(null)}
-function drawRes(){const idle=!st.q&&!st.j&&!st.a;const L=search();const el=$('#res');
+function drawRes(){const idle=!st.q&&!st.j&&!st.a&&!st.ex;const L=search();const el=$('#res');
  if(idle){el.innerHTML=`<h2>Accesos directos</h2><div class="chips">${QUICK.map((x,i)=>`<button class="chip" data-qk="${i}">${esc(x[0])}</button>`).join('')}</div>
  <h2>¿Qué hacer ante…?</h2><div class="guia">${D.guia.map((g,i)=>`<button data-g="${i}"><b>${esc(g.sit)}</b><span>${esc(g.rec)}</span></button>`).join('')}</div>`;
- el.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>{const x=QUICK[b.dataset.qk];st.q=x[1];st.a=x[2];vBuscar()});
+ el.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>{const x=QUICK[b.dataset.qk];st.q=x[1];st.a=x[2];st.j=x[3]||'';st.ex=x[4]||'';vBuscar()});
  el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=D.guia[b.dataset.g];const p=g.area.split(' / ');st.a=R.some(r=>r.a===p[0])?p[0]:'';st.q=p[1]?norm(p[1]).split(' ')[0]:'';vBuscar()});return}
  el.innerHTML=`<p class="count">${L.length} resultado${L.length===1?'':'s'}</p>`+(L.length?`<div class="grid">${L.slice(0,120).map(card).join('')}</div>${L.length>120?'<p class="count">Se muestran los primeros 120. Agregue otra palabra para acotar.</p>':''}`:`<div class="empty">Sin resultados. Pruebe con otra palabra o quite los filtros.</div>`)}
 function table(b,stack){const h=b.head;return `<div class="${stack?'':'scroll'}"><table class="${stack?'stack':''}">${h?`<thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map(r=>`<tr>${r.map((c,i)=>`<td${!h&&i===0?' style="font-weight:600;width:30%"':''}>${/^https:\/\/\S+$/.test(c)?`<a href="${esc(c)}" target="_blank" rel="noopener">Abrir enlace</a>`:esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
