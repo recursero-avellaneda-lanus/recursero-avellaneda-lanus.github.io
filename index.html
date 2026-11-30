@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursero Avellaneda-Lanús</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: institucional, sobrio, de consulta rápida — una guía de despacho judicial.
+   IDEA: el índice de un expediente: buscador al frente, fichas con pestaña de color por jurisdicción.
+   PICTURE: el buscador y sus resultados son la imagen; nada decorativo antes.
+   COLOUR and TYPE: azul judicial #1F3864 dominante, blanco, colores de jurisdicción como acento; Public Sans.
+   LAYOUT: barra superior con secciones; búsqueda + filtros; grilla de fichas; en celular, una columna. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f9,#0f1420);--card:light-dark(#ffffff,#171e2d);--ink:light-dark(#141a26,#e8ecf3);--mute:light-dark(#566074,#9aa6ba);
+--line:light-dark(#dfe3ea,#2a3346);--navy:#1F3864;--navy2:light-dark(#1F3864,#9fb6e3);--red:light-dark(#b00020,#ff6b7d);--redbg:light-dark(#fdecee,#3a1820);
+--av:#2E7D32;--la:#1E9BD7;--pba:#E81F76;--nac:#5F6B7A;--dep:#1F3864;--de:light-dark(#0b4f2a,#7fd6a0);--debg:light-dark(#e6f4ea,#173226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--navy2)}button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.top{max-width:1240px;margin:auto;padding:12px max(4vw,16px);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:17px;line-height:1.15;margin-right:auto;display:flex;align-items:center;gap:12px}.brand img{width:48px;height:48px;border-radius:50%;background:#fff;padding:2px;flex:none}.brand small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.credit{display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding-top:16px;margin-bottom:10px;color:var(--ink);font-size:14px}.credit img{width:56px;height:56px;border-radius:50%;background:#fff;flex:none}
+.adminblock{display:none}.is-admin .adminblock{display:block}
+nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;white-space:nowrap;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:rgba(255,255,255,.16)}nav a:focus-visible{outline:2px solid #fff}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:6px 0 4px;text-wrap:balance;font-weight:800}
+h2{font-size:22px;margin:28px 0 10px;line-height:1.2}h3{font-size:17px;margin:20px 0 8px}
+.lead{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.search{position:relative}.search input{width:100%;font-size:20px;padding:16px 18px 16px 52px;border:2px solid var(--navy2);border-radius:14px;background:var(--card)}
+.search svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:22px;height:22px;stroke:var(--mute)}
+.search input:focus{outline:3px solid color-mix(in srgb,var(--la) 45%,transparent);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:44px;font-size:16px;max-width:100%}
+.count{color:var(--mute);font-size:14px;margin:6px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card .hd{padding:14px 16px 10px;border-top:5px solid var(--c)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.card h3{margin:6px 0 2px;font-size:17px;line-height:1.25}
+.sub{font-size:14px;color:var(--mute)}
+.bd{padding:0 16px 14px;display:grid;gap:6px;font-size:15px}
+.kv{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}.kv svg{width:18px;height:18px;margin-top:3px;stroke:var(--mute);fill:none;stroke-width:2}
+.kv span{overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-top:1px solid var(--line);margin-top:auto}
+.btn{border:1px solid var(--line);background:transparent;border-radius:9px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--navy2)}.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.warn{background:var(--redbg);color:var(--red);border-radius:8px;padding:8px 10px;font-size:14px}
+.de{background:var(--debg);color:var(--de);border-radius:8px;padding:8px 10px;font-size:14px}
+details.more summary{cursor:pointer;color:var(--navy2);font-weight:600;font-size:14px;padding:4px 0}
+details.more dl{margin:8px 0 0;display:grid;gap:6px}details.more dt{font-size:13px;color:var(--mute)}details.more dd{margin:0;overflow-wrap:anywhere;font-size:14px}
+.guia{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.guia button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.guia b{display:block;font-size:15px}.guia span{font-size:13.5px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14.5px}
+th{background:var(--navy);color:#fff;text-align:left;padding:9px 10px;font-weight:600}td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.grp{font-weight:800;color:var(--navy2);margin:22px 0 8px;font-size:16px}
+.today{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0 18px}
+.today div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.today b{display:block;font-size:19px;color:var(--navy2);line-height:1.25}.today small{color:var(--mute)}
+.empty{padding:30px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+footer{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 40px;color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,96vw);background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}
+.form{padding:18px;display:grid;gap:10px;max-height:80vh;overflow:auto}.form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.form input,.form textarea,.form select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);font-size:16px}
+.form textarea{min-height:64px;resize:vertical}.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlgf{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.admin{display:none}.is-admin .admin{display:inline-flex}
+.pill{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--debg);color:var(--de);font-weight:600}
+@media(max-width:600px){header{position:static}.f2{grid-template-columns:1fr}.search input{font-size:18px}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="top">
+<div class="brand"><img src="logo.png" alt="Colegio de la Magistratura y la Función Judicial Avellaneda-Lanús" width="48" height="48"><span>Recursero del Departamento Judicial Avellaneda-Lanús<small>Comisión de Familia · Colegio de la Magistratura y la Función Judicial</small></span></div>
+<nav aria-label="Secciones">
+<a href="#buscar">Buscar</a><a href="#oficios">Enviar un oficio</a><a href="#turnos">Turnos y feria</a><a href="#correos">Correos</a><a href="https://www.google.com/maps/d/viewer?mid=1LoWx6VOnpTh5_OFYM_G00oGp9GIVKmg" target="_blank" rel="noopener">Mapa</a><a href="#mas">Más</a>
+</nav></div></header>
+<main id="app"><p class="empty">Cargando el recursero…</p></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg"><form class="form" id="frm"></form><div class="dlgf"><button class="btn admin" id="del" type="button">Ocultar recurso</button><button class="btn" id="cancel" type="button">Cancelar</button><button class="btn pri" id="save" type="button">Guardar</button></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const JC={'Avellaneda':'var(--av)','Lanús':'var(--la)','Provincia de Buenos Aires':'var(--pba)','Nación':'var(--nac)','Ciudad Autónoma de Buenos Aires':'var(--nac)','Departamento Judicial':'var(--dep)'};
+const JL=['Avellaneda','Lanús','Provincia de Buenos Aires','Nación','Departamento Judicial'];
+const SYN={crianza:['crianza','parentalidad','familias'],violencia:['violencia','genero','antipanico','comisaria de la mujer'],
+ genero:['genero','violencia','mujeres'],internacion:['internacion','guardia psiquiatrica','psiquiatr'],
+ adicciones:['adiccion','consumo','cpa','sedronar','droga','alcohol'],consumo:['consumo','adiccion','cpa','sedronar'],droga:['consumo','adiccion','cpa','sedronar'],
+ alcohol:['consumo','adiccion','cpa','alcohol'],chicos:['nin','adolescen','infanc'],menores:['nin','adolescen','infanc'],ninos:['nin','adolescen','infanc'],
+ abrigo:['abrigo','hogar','servicio local','centro de dia'],trans:['trans','diversidad','lgbt'],lgbt:['lgbt','diversidad','trans'],
+ psicologo:['psicolog','salud mental'],psicologia:['psicolog','salud mental'],turno:['turno','guardia'],policia:['comisaria','policia'],
+ aborto:['ive','ile','interrupcion'],ive:['ive','ile','interrupcion'],calle:['situacion de calle','parador'],abogado:['patrocinio','abogac','defensoria','consultorio juridico'],
+ abogada:['patrocinio','abogac','defensoria','consultorio juridico'],varones:['varones','masculinidad','re.ma'],masculinidades:['masculinidad','varones','re.ma']};
+let D=null,R=[],EDIT={},db=null,user=null,isAdmin=false;
+const st={q:'',j:'',a:''};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado: '+t.slice(0,60))}catch(e){toast('No se pudo copiar; seleccione el texto')}}
+const IC={pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ wa:'<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+function waLinks(s){const out=[];const re=/(?:\+?54\s?9?\s?)?(?:\(?0?11\)?[\s-]?|15[\s-]?)(\d{4})[\s-]?(\d{4})/g;let m;
+ while((m=re.exec(s||''))){out.push('54911'+m[1]+m[2])}return [...new Set(out)].slice(0,2)}
+function merged(){const base=D.recursos.map(r=>EDIT[r.id]?{...r,...EDIT[r.id].f,_ed:1,_del:EDIT[r.id].deleted}:r);
+ for(const [id,e] of Object.entries(EDIT))if(!D.recursos.some(r=>r.id===id))base.push({id,...e.f,_ed:1,_del:e.deleted});
+ return base.filter(r=>!r._del).map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
+function search(){const toks=norm(st.q).split(/\s+/).filter(t=>t.length>1);
+ let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a));
+ if(toks.length){L=L.map(r=>{let sc=0;for(const t of toks){const al=[t,...(SYN[t]||[])];const hit=al.some(a=>r._t.includes(a));if(!hit)return null;sc+=al.some(a=>r._n.includes(a))?5:1}
+  return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r)}
+ return L}
+function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=encodeURIComponent([r.dir,r.loc,(r.j==='Lanús'||r.j==='Avellaneda')?r.j:'','Buenos Aires'].filter(Boolean).join(', '));
+ const deOnly=/domicilio electr/i.test(r.of);
+ return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>${r._ed?' <span class="pill">Editado</span>':''}
+ <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}</div><div class="bd">
+ ${r.dir?`<div class="kv">${ic('pin')}<span>${esc(r.dir)}${r.loc?', '+esc(r.loc):''}</span></div>`:''}
+ ${r.tel?`<div class="kv">${ic('tel')}<span>${esc(r.tel)}</span></div>`:''}
+ ${r.cel?`<div class="kv">${ic('wa')}<span>${esc(r.cel)}</span></div>`:''}
+ ${r.mail?`<div class="kv">${ic('mail')}<span>${esc(r.mail)}</span></div>`:''}
+ ${r.hor?`<div class="kv">${ic('clock')}<span>${esc(r.hor)}</span></div>`:''}
+ ${r.of?`<div class="${deOnly?'de':'kv'}">${deOnly?'':ic('doc')}<span><b>Oficios:</b> ${esc(r.of)}</span></div>`:''}
+ ${v?`<div class="warn"><b>Dato a verificar.</b> ${esc(r.obs)}</div>`:''}
+ <details class="more"><summary>Ver todos los datos</summary><dl>${[['Destinatarios',r.dest],['Referentes',r.ref],['Observaciones',v?'':r.obs],['Sitio web',r.web],['Estado',r.est],['Fuente',r.fue],['Fecha del dato',r.fec],['Fuente web',r.wsrc],['ID',r.id]].filter(x=>x[1]).map(([k,x])=>`<dt>${k}</dt><dd>${/^https:\/\/\S+$/.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x)}</dd>`).join('')}</dl></details></div>
+ <div class="acts">${r.dir?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
+ ${ws.map(n=>`<a class="btn" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`).join('')}
+ ${r.mail?`<button class="btn" data-copy="${esc((r.mail.match(/[\w.+-]+@[\w.-]+\.\w+/)||[r.mail])[0])}">Copiar correo</button>`:''}
+ ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}
+ <button class="btn admin" data-edit="${esc(r.id)}">Editar</button></div></article>`}
+const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados y fiscalías','','Acceso a la justicia y organismos judiciales']];
+function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search();const idle=!st.q&&!st.j&&!st.a;
+ $('#app').innerHTML=`<h1>¿Qué recurso necesita?</h1><p class="lead">Escriba una palabra: organismo, servicio, barrio, teléfono o tema. Ejemplos: crianza, internación, Servicio Local, Wilde, IOMA.</p>
+ <div class="search">${'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'}<input id="q" type="search" autocomplete="off" placeholder="Escriba una palabra" value="${esc(st.q)}" aria-label="Buscar"></div>
+ <div class="chips" role="group" aria-label="Jurisdicción">${JL.map(j=>`<button class="chip" data-j="${esc(j)}" aria-pressed="${st.j===j}"><span class="dot" style="background:${JC[j]}"></span>${esc(j==='Provincia de Buenos Aires'?'Provincia':j)}</button>`).join('')}</div>
+ <div class="row"><select id="area" aria-label="Área temática"><option value="">Todas las áreas</option>${areas.map(a=>`<option ${st.a===a?'selected':''}>${esc(a)}</option>`).join('')}</select>
+ ${!idle?'<button class="btn" id="clr">Limpiar búsqueda</button>':''}<button class="btn admin pri" id="nuevo">Agregar recurso</button></div>
+ <div id="res"></div>`;
+ drawRes();
+ $('#q').addEventListener('input',e=>{st.q=e.target.value;drawRes()});
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{st.j=st.j===b.dataset.j?'':b.dataset.j;vBuscar()});
+ $('#area').onchange=e=>{st.a=e.target.value;vBuscar()};
+ $('#clr')&&($('#clr').onclick=()=>{st.q='';st.j='';st.a='';vBuscar()});
+ $('#nuevo').onclick=()=>openEdit(null)}
+function drawRes(){const idle=!st.q&&!st.j&&!st.a;const L=search();const el=$('#res');
+ if(idle){el.innerHTML=`<h2>Accesos directos</h2><div class="chips">${QUICK.map((x,i)=>`<button class="chip" data-qk="${i}">${esc(x[0])}</button>`).join('')}</div>
+ <h2>¿Qué hacer ante…?</h2><div class="guia">${D.guia.map((g,i)=>`<button data-g="${i}"><b>${esc(g.sit)}</b><span>${esc(g.rec)}</span></button>`).join('')}</div>`;
+ el.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>{const x=QUICK[b.dataset.qk];st.q=x[1];st.a=x[2];vBuscar()});
+ el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=D.guia[b.dataset.g];const p=g.area.split(' / ');st.a=R.some(r=>r.a===p[0])?p[0]:'';st.q=p[1]?norm(p[1]).split(' ')[0]:'';vBuscar()});return}
+ el.innerHTML=`<p class="count">${L.length} resultado${L.length===1?'':'s'}</p>`+(L.length?`<div class="grid">${L.slice(0,120).map(card).join('')}</div>${L.length>120?'<p class="count">Se muestran los primeros 120. Agregue otra palabra para acotar.</p>':''}`:`<div class="empty">Sin resultados. Pruebe con otra palabra o quite los filtros.</div>`)}
+function table(b,stack){const h=b.head;return `<div class="${stack?'':'scroll'}"><table class="${stack?'stack':''}">${h?`<thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map(r=>`<tr>${r.map((c,i)=>`<td${!h&&i===0?' style="font-weight:600;width:30%"':''}>${/^https:\/\/\S+$/.test(c)?`<a href="${esc(c)}" target="_blank" rel="noopener">Abrir enlace</a>`:esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function sheet(key,opts={}){const s=D.sheets[key];return s.blocks.map(b=>b.t==='section'?`<h2>${esc(b.title)}</h2>`:b.t==='group'?`<div class="grp">${esc(b.title)}</div>`:table(opts.drop?{...b,head:b.head&&b.head.slice(1),rows:b.rows.map(r=>r.slice(1))}:b,true)).join('')}
+function vOficios(){const s=D.sheets.oficios.blocks[0];$('#app').innerHTML=`<h1>Enviar un oficio</h1><p class="lead">Escriba el organismo. Verifique la vía: algunos reciben oficios <b>solo por domicilio electrónico</b> y no por correo.</p>
+ <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qo" type="search" placeholder="Ej.: PAMI, Servicio Local, comisaría, IOMA" aria-label="Organismo"></div><div id="ro"></div>`;
+ const all=[...s.rows.map(r=>({o:r[0],j:r[1],via:r[2],dir:r[3],obs:r[4]||''})),...D.sheets.correos.blocks.filter(b=>b.t==='table').flatMap(b=>b.rows.map(r=>({o:r[1],j:r[0],via:/notificaciones/.test(r[2])?'Domicilio electrónico':'Correo (listado del juzgado)',dir:r[2],obs:r[3]||''})))];
+ const draw=()=>{const t=norm($('#qo').value).split(/\s+/).filter(Boolean);const L=all.filter(x=>t.every(k=>norm(x.o+' '+x.j+' '+x.dir).includes(k)));
+  $('#ro').innerHTML=`<p class="count">${L.length} organismos</p><div class="grid">${L.map(x=>{const de=/electr/i.test(x.via),warn=/únicamente|solo por domicilio|no reemplazan|reciben oficios solo/i.test(x.obs);
+  return `<article class="card" style="--c:${de?'var(--de)':'var(--navy2)'}"><div class="hd"><span class="tag">${esc(x.j)}</span><h3>${esc(x.o)}</h3></div><div class="bd">
+  <div class="${de?'de':'kv'}">${de?'':ic('mail')}<span><b>${esc(x.via)}:</b> ${esc(x.dir)}</span></div>${x.obs?`<div class="${warn?'warn':'sub'}">${esc(x.obs)}</div>`:''}</div>
+  <div class="acts">${/^https:/.test(x.dir)?`<a class="btn" href="${esc(x.dir)}" target="_blank" rel="noopener">Abrir</a>`:`<button class="btn pri" data-copy="${esc(x.dir.split(' · ')[0].replace(/^[^:]*:\s*/,''))}">Copiar dirección</button>`}</div></article>`}).join('')}</div>`};
+ $('#qo').addEventListener('input',draw);draw()}
+function parsePer(txt,y){const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ return txt.split('·').map(p=>{const m=norm(p).match(/(\d+)\s*al\s*(\d+)\s*de\s*(\w+)/);if(!m)return null;const mo=M.indexOf(m[3]);return mo<0?null:{a:new Date(y,mo,+m[1]),b:new Date(y,mo,+m[2],23,59)}}).filter(Boolean)}
+function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.turnos.blocks;const tabs=B.filter(b=>b.t==='table');
+ const fam=tabs.find(b=>b.head&&b.head[0]==='Juzgado'),gar=tabs.find(b=>b.head&&b.head[0]==='Período'),ase=tabs.find(b=>b.head&&b.head[0]==='Mes'),fer=tabs.find(b=>b.head&&/^Juzgado de Familia$/.test(b.head[0]));
+ let tf='Cronograma no cargado para este año',tg=tf,ta=tf,tfc='';
+ if(fam&&y===2026)for(const r of fam.rows)if(parsePer(r[1],y).some(p=>now>=p.a&&now<=p.b)){tf=r[0];tfc=r[2]}
+ if(gar&&y===2026)for(const r of gar.rows)if(parsePer(r[0],y).some(p=>now>=p.a&&now<=p.b))tg=r[1];
+ if(ase){const ci=ase.head.indexOf(String(y));if(ci>0)ta=ase.rows[now.getMonth()]?.[ci]||'Sin dato'}
+ const feria=now.getMonth()===0&&y===2027;
+ $('#app').innerHTML=`<h1>Turnos y feria</h1><p class="lead">Hoy, ${now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.</p>
+ ${feria?'<div class="warn"><b>Feria judicial de enero.</b> Consulte abajo qué juzgado atiende cada juzgado de familia.</div>':''}
+ <div class="today"><div><small>Juzgado de Familia de turno</small><b>${esc(feria?'Ver feria':tf)}</b>${tfc?`<small>Guardia: ${esc(tfc)}</small>`:''}</div><div><small>Juzgado de Garantías de turno</small><b>${esc(tg)}</b></div><div><small>Asesoría Tutelar de turno</small><b>${esc(ta)}</b></div></div>
+ ${fer?`<h2>Feria de enero de 2027: ¿quién atiende mi juzgado?</h2><div class="row"><select id="fj">${fer.rows.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select></div><div class="today" id="fr"></div>`:''}
+ ${sheet('turnos')}`;
+ const fj=$('#fj');if(fj){const d=()=>{const r=fer.rows[fj.value];$('#fr').innerHTML=`<div><small>Del 1 al 15 de enero</small><b>${esc(r[1])}</b></div><div><small>Del 16 al 31 de enero</small><b>${esc(r[2])}</b></div>`};fj.onchange=d;fj.value='5';d()}}
+function vCorreos(){$('#app').innerHTML=`<h1>Correos para oficios</h1><p class="lead">${esc(D.sheets.correos.sub)}</p><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qc" type="search" placeholder="Filtrar por organismo o localidad" aria-label="Filtrar"></div><div id="rc">${sheet('correos',{drop:1})}</div>`;
+ $('#qc').addEventListener('input',e=>{const t=norm(e.target.value);document.querySelectorAll('#rc tbody tr').forEach(tr=>tr.style.display=norm(tr.textContent).includes(t)?'':'none')})}
+function vMas(){const ver=R.filter(r=>r.est==='A verificar');
+ $('#app').innerHTML=`<h1>Más información</h1><div class="chips">${[['dual','Dispositivo dual'],['spb','Unidades del SPB'],['docs','Documentos'],['fuentes','Fuentes'],['registro','Registro de cambios']].map(x=>`<a class="chip" href="#mas-${x[0]}">${x[1]}</a>`).join('')}</div>
+ <h2 id="mas-dual">${esc(D.sheets.dual.title)}</h2><p class="lead">${esc(D.sheets.dual.sub)}</p>${sheet('dual')}
+ <h2 id="mas-spb">${esc(D.sheets.spb.title)}</h2><p class="lead">${esc(D.sheets.spb.sub)}</p>${sheet('spb')}
+ <h2 id="mas-docs">Documentos</h2>${sheet('docs')}
+ ${isAdmin?`<div class="adminblock"><h2 id="mas-verif">Datos a verificar (visible solo en modo edición)</h2>${table({head:['Recurso','Jurisdicción','Qué hay que verificar'],rows:ver.map(r=>[r.n,r.j,r.obs])},true)}</div>`:''}
+ <h2 id="mas-fuentes">Fuentes</h2>${sheet('fuentes')}<h2 id="mas-registro">Registro de cambios</h2>${sheet('registro')}`}
+const FIELDS=[['n','Organismo / recurso'],['j','Jurisdicción','sel'],['a','Área temática','sel'],['s','Subárea'],['serv','Servicios y prestaciones','ta'],['dest','Destinatarios'],['dir','Dirección'],['loc','Localidad'],['tel','Teléfono'],['cel','Celular / WhatsApp'],['mail','Correo electrónico'],['web','Sitio web'],['hor','Horario'],['of','Recepción de oficios','ta'],['ref','Referentes'],['obs','Observaciones','ta'],['est','Estado del dato','sel'],['fue','Fuente'],['fec','Fecha del dato']];
+let curId=null;
+function openEdit(id){curId=id;const r=id?R.find(x=>x.id===id):{j:'Avellaneda',est:'Vigente según fuente',fec:new Date().toLocaleDateString('es-AR')};
+ const opts={j:[...JL,'Ciudad Autónoma de Buenos Aires'],a:[...new Set(D.recursos.map(x=>x.a))],est:['Vigente según fuente','Verificado en fuente web','A verificar']};
+ $('#frm').innerHTML=`<h2 style="margin:0">${id?'Editar recurso':'Agregar recurso'}</h2><div class="f2">${FIELDS.map(([k,l,t])=>`<label>${l}${t==='sel'?`<select name="${k}">${opts[k].map(o=>`<option ${r[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:t==='ta'?`<textarea name="${k}">${esc(r[k]||'')}</textarea>`:`<input name="${k}" value="${esc(r[k]||'')}">`}</label>`).join('')}</div><p class="sub">Los cambios se ven al instante para quienes ingresan con su cuenta. En el enlace público se ven cuando se publica la versión actualizada.</p>`;
+ $('#del').style.display=id?'':'none';$('#dlg').showModal()}
+async function saveEdit(del){if(!db)return toast('La edición no está disponible en esta vista');const f={};new FormData($('#frm')).forEach((v,k)=>f[k]=String(v).trim());
+ if(!del&&!f.n)return toast('Falta el nombre del recurso');const id=curId||('N-'+Date.now().toString(36));
+ try{await db.collection('ediciones').doc(id).set({f,deleted:!!del,at:new Date().toISOString()});$('#dlg').close();toast(del?'Recurso ocultado':'Cambios guardados')}catch(e){toast('No se pudo guardar: '+(e&&e.code||'error'))}}
+$('#save').onclick=()=>saveEdit(false);$('#cancel').onclick=()=>$('#dlg').close();$('#del').onclick=()=>{if($('#del').dataset.c){delete $('#del').dataset.c;saveEdit(true)}else{$('#del').dataset.c=1;$('#del').textContent='Confirmar: ocultar';setTimeout(()=>{delete $('#del').dataset.c;$('#del').textContent='Ocultar recurso'},4000)}};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);const ed=e.target.closest('[data-edit]');if(ed)openEdit(ed.dataset.edit)});
+function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWith('mas')?'mas':h;
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+ ({buscar:vBuscar,oficios:vOficios,turnos:vTurnos,correos:vCorreos,mas:vMas}[v]||vBuscar)();
+ if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
+function refresh(){R=merged();const v=R.filter(r=>r.est==='A verificar').length;
+ $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
+window.addEventListener('hashchange',route);
+/* Planilla de Google publicada como CSV (Archivo > Compartir > Publicar en la web > hoja RECURSOS > CSV).
+   Si queda vacía o la planilla no responde, se usan los recursos de data/data.json. */
+const SHEET_CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vReQcpckFshE_vlBZj-6TtgGI_CsI86YOAl9-eWUmR0XrWPyxyF_YB_yeBWTCzChRixPV2dtjUIpsG9/pub?gid=1147972633&single=true&output=csv';
+const COLS={'ID':'id','Organismo / recurso':'n','Jurisdicción':'j','Área temática':'a','Subárea':'s','Servicios y prestaciones':'serv','Destinatarios':'dest','Dirección':'dir','Localidad':'loc','Teléfono':'tel','Celular / WhatsApp':'cel','Correo electrónico':'mail','Sitio web':'web','Horario':'hor','Recepción de oficios':'of','Referentes':'ref','Observaciones':'obs','Estado del dato':'est','Palabras clave':'kw','Fuente':'fue','Fecha del dato':'fec','Fuente web':'wsrc'};
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}return rows}
+async function loadSheet(){if(!SHEET_CSV_URL)return null;
+ const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),8000);
+ try{const r=await fetch(SHEET_CSV_URL,{signal:ctl.signal,cache:'no-store'});if(!r.ok)return null;
+  const rows=parseCSV(await r.text());const h=(rows.shift()||[]).map(x=>COLS[x.trim()]);if(!h.includes('id')||!h.includes('n'))return null;
+  const L=rows.map(r=>{const o={};Object.values(COLS).forEach(k=>o[k]='');h.forEach((k,i)=>{if(k)o[k]=String(r[i]??'').trim()});return o}).filter(o=>o.id&&o.n);
+  return L.length?L:null}catch(e){return null}finally{clearTimeout(tm)}}
+Promise.all([fetch('data/data.json').then(r=>r.json()),loadSheet()]).then(([d,s])=>{D=d;if(s){D.recursos=s;D.fuenteDatos='planilla'}refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
+async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]=await Promise.all([c.use('db'),c.use('user')]);
+ if(user){isAdmin=!!(await user.canEdit())}document.body.classList.toggle('is-admin',isAdmin&&!!db);
+ if(!db)return;db.collection('ediciones').onSnapshot(s=>{EDIT={};s.docs.forEach(d=>{if(d.exists)EDIT[d.id]=d.data()});refresh();const h=(location.hash||'#buscar').slice(1);if(h==='buscar'||h===''){$('#res')?drawRes():null}},()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
