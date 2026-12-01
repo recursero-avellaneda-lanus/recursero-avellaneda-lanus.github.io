@@ -494,6 +494,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         cfg.el.classList.add('loaded');
       });
     }
+    /* Llamar de inmediato por si los datos ya cargaron antes que GSAP */
+    populateOrbitCards();
 
     /* ── 2. SPLASH SEQUENCE ──────────────────────────────── */
     var splash     = document.getElementById('splash');
