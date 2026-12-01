@@ -169,13 +169,16 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 .splash-active .brand img{opacity:0!important;transition:none!important}
 
 /* ── ORBITAL ─────────────────────────────────────────────── */
-#orbit{position:fixed;right:max(-80px,calc(50vw - 780px));top:64px;width:580px;height:580px;pointer-events:none;z-index:0;opacity:.38;transition:opacity .6s}
+#orbit{position:fixed;right:max(-80px,calc(50vw - 780px));top:64px;width:580px;height:580px;pointer-events:none;z-index:0;opacity:.55;transition:opacity .6s}
 .splash-active #orbit{opacity:0}
 .o-ring{position:absolute;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);top:50%;left:50%;transform:translate(-50%,-50%)}
 .o-r1{width:200px;height:200px}
 .o-r2{width:360px;height:360px}
 .o-r3{width:520px;height:520px}
-.o-dot{position:absolute;border-radius:50%;top:50%;left:50%}
+.o-mini{position:absolute;top:50%;left:50%;width:128px;background:var(--card);border-radius:10px;padding:7px 10px 7px 12px;font-size:10px;line-height:1.35;border-left:3px solid var(--c,#999);box-shadow:0 2px 10px rgba(0,0,0,.13);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);opacity:0;transition:opacity .4s}
+.o-mini.loaded{opacity:1}
+.o-mini .o-mini-jur{font-size:9px;color:var(--c,#999);font-weight:600;letter-spacing:.03em;text-transform:uppercase;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis}
+.o-mini .o-mini-name{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 
 /* ── CHIPS refinados ─────────────────────────────────────── */
 .chip{font-size:13px;letter-spacing:-.01em;padding:9px 18px;min-height:42px}
@@ -223,11 +226,11 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
   <div class="o-ring o-r1"></div>
   <div class="o-ring o-r2"></div>
   <div class="o-ring o-r3"></div>
-  <div class="o-dot" id="od0"></div>
-  <div class="o-dot" id="od1"></div>
-  <div class="o-dot" id="od2"></div>
-  <div class="o-dot" id="od3"></div>
-  <div class="o-dot" id="od4"></div>
+  <div class="o-mini" id="od0"><div class="o-mini-jur"></div><div class="o-mini-name"></div></div>
+  <div class="o-mini" id="od1"><div class="o-mini-jur"></div><div class="o-mini-name"></div></div>
+  <div class="o-mini" id="od2"><div class="o-mini-jur"></div><div class="o-mini-name"></div></div>
+  <div class="o-mini" id="od3"><div class="o-mini-jur"></div><div class="o-mini-name"></div></div>
+  <div class="o-mini" id="od4"><div class="o-mini-jur"></div><div class="o-mini-name"></div></div>
 </div>
 <main id="app"><p class="empty">Cargando el recursero…</p></main>
 <footer id="foot"></footer>
@@ -248,7 +251,7 @@ const SYN={crianza:['crianza','parentalidad','familias'],violencia:['violencia',
  psicologo:['psicolog','salud mental'],psicologia:['psicolog','salud mental'],turno:['turno','guardia'],policia:['comisaria','policia'],
  aborto:['ive','ile','interrupcion'],ive:['ive','ile','interrupcion'],calle:['situacion de calle','parador'],abogado:['patrocinio','abogac','defensoria','consultorio juridico'],
  abogada:['patrocinio','abogac','defensoria','consultorio juridico'],varones:['varones','masculinidad','re.ma'],masculinidades:['masculinidad','varones','re.ma']};
-let D=null,R=[],EDIT={},db=null,user=null,isAdmin=false;
+let D=null,R=[],EDIT={},db=null,user=null,isAdmin=false,populateOrbitCards=null;
 const st={q:'',j:'',a:'',ex:''};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado: '+t.slice(0,60))}catch(e){toast('No se pudo copiar; seleccione el texto')}}
@@ -367,7 +370,7 @@ function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWit
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
  ({buscar:vBuscar,oficios:vOficios,turnos:vTurnos,correos:vCorreos,mas:vMas}[v]||vBuscar)();
  if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
-function refresh(){R=merged();const v=R.filter(r=>r.est==='A verificar').length;
+function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();const v=R.filter(r=>r.est==='A verificar').length;
  $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
 window.addEventListener('hashchange',route);
 const SHEET_CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vReQcpckFshE_vlBZj-6TtgGI_CsI86YOAl9-eWUmR0XrWPyxyF_YB_yeBWTCzChRixPV2dtjUIpsG9/pub?gid=1147972633&single=true&output=csv';
@@ -428,20 +431,19 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       animateSection();
     }).observe(app, { childList: true });
 
-    /* ── ORBITAL: jurisdicciones dando vueltas ──────────── */
+    /* ── ORBITAL: mini-tarjetas de recursos dando vueltas ── */
     var orbitEl = document.getElementById('orbit');
+    var JUR_COLOR = { 'Avellaneda': '--av', 'Lanús': '--la', 'Provincia de Buenos Aires': '--pba', 'Nación': '--nac', 'Departamento Judicial': '--dep' };
+    var orbCfg = [
+      { el: document.getElementById('od0'), r: 100, speed: 18, angle: 0 },
+      { el: document.getElementById('od1'), r: 100, speed: 26, angle: Math.PI },
+      { el: document.getElementById('od2'), r: 180, speed: 28, angle: Math.PI/3 },
+      { el: document.getElementById('od3'), r: 180, speed: 38, angle: 4*Math.PI/3 },
+      { el: document.getElementById('od4'), r: 260, speed: 46, angle: Math.PI/2 },
+    ];
     if (orbitEl) {
-      var cs = getComputedStyle(document.documentElement);
-      var orbCfg = [
-        { el: document.getElementById('od0'), r: 100, speed: 16,  angle: 0,              color: cs.getPropertyValue('--av').trim(),  sz: 13 },
-        { el: document.getElementById('od1'), r: 100, speed: 24,  angle: Math.PI,         color: cs.getPropertyValue('--dep').trim(), sz:  9 },
-        { el: document.getElementById('od2'), r: 180, speed: 26,  angle: Math.PI/3,       color: cs.getPropertyValue('--la').trim(),  sz: 13 },
-        { el: document.getElementById('od3'), r: 180, speed: 36,  angle: 4*Math.PI/3,     color: cs.getPropertyValue('--pba').trim(), sz: 11 },
-        { el: document.getElementById('od4'), r: 260, speed: 44,  angle: Math.PI/2,       color: cs.getPropertyValue('--nac').trim(), sz: 10 },
-      ];
       orbCfg.forEach(function(cfg) {
         if (!cfg.el) return;
-        cfg.el.style.cssText += 'width:'+cfg.sz+'px;height:'+cfg.sz+'px;background:'+cfg.color+';box-shadow:0 0 '+(cfg.sz*2)+'px color-mix(in srgb,'+cfg.color+' 60%,transparent)';
         var ang = { v: cfg.angle };
         gsap.to(ang, {
           v: cfg.angle + Math.PI * 2,
@@ -454,6 +456,42 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
             cfg.el.style.transform = 'translate(calc(-50% + '+x+'px), calc(-50% + '+y+'px))';
           }
         });
+      });
+    }
+    /* Poblar mini-cards con recursos aleatorios una vez que R esté listo */
+    populateOrbitCards = function() {
+      if (!R || R.length === 0) return;
+      var cs2 = getComputedStyle(document.documentElement);
+      var pool = R.filter(function(r){ return r.n && r.j && !r._del; });
+      /* Repartir jurisdicciones: 1 por anillo interno, 2 por medio, 2 por externo */
+      var byJ = {};
+      pool.forEach(function(r){ (byJ[r.j]=byJ[r.j]||[]).push(r); });
+      var jurs = Object.keys(JUR_COLOR);
+      var picks = [];
+      var used = {};
+      /* Intentar una por jurisdicción para variedad */
+      jurs.forEach(function(j){
+        var arr = byJ[j];
+        if (!arr || !arr.length) return;
+        var pick = arr[Math.floor(Math.random()*arr.length)];
+        if (!used[pick.id]) { picks.push(pick); used[pick.id] = 1; }
+      });
+      /* Completar con aleatorios si faltan */
+      while (picks.length < orbCfg.length) {
+        var pick = pool[Math.floor(Math.random()*pool.length)];
+        if (!used[pick.id]) { picks.push(pick); used[pick.id] = 1; }
+      }
+      /* Shuffle */
+      picks.sort(function(){ return Math.random() - 0.5; });
+      orbCfg.forEach(function(cfg, i) {
+        if (!cfg.el || !picks[i]) return;
+        var rec = picks[i];
+        var jKey = JUR_COLOR[rec.j];
+        var color = jKey ? cs2.getPropertyValue(jKey).trim() : '#999';
+        cfg.el.style.setProperty('--c', color);
+        cfg.el.querySelector('.o-mini-jur').textContent = rec.j || '';
+        cfg.el.querySelector('.o-mini-name').textContent = rec.n || '';
+        cfg.el.classList.add('loaded');
       });
     }
 
