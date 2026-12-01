@@ -494,8 +494,13 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         cfg.el.classList.add('loaded');
       });
     }
-    /* Llamar de inmediato por si los datos ya cargaron antes que GSAP */
+    /* Llamar de inmediato; si R aún no tiene datos, reintentar hasta que cargue */
     populateOrbitCards();
+    if (!R || !R.length) {
+      var _orbRetry = setInterval(function(){
+        if (R && R.length) { populateOrbitCards(); clearInterval(_orbRetry); }
+      }, 200);
+    }
 
     /* ── 2. SPLASH SEQUENCE ──────────────────────────────── */
     var splash     = document.getElementById('splash');
