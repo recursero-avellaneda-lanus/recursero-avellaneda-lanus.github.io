@@ -432,10 +432,10 @@ async function findAddr(txt){const box=$('#mchoice');txt=String(txt||'').trim();
  const vars=[...new Set([calle.trim(),calle.trim().replace(/^(av\.?|avda\.?|avenida|pje\.?|pasaje)\s+/i,'').replace(/\b(gral|dr|cnel|pte|gdor|sgto|tte)\.?\s+/gi,'')])];
  const found=[];
  for(const dep of deps){for(const v of vars){try{const u='https://apis.datos.gob.ar/georef/api/direcciones?provincia=06&max=3&departamento='+encodeURIComponent(dep)+'&direccion='+encodeURIComponent(v);
-  const d=await fetch(u).then(r=>r.json());for(const x of (d.direcciones||[]))if(x.ubicacion&&x.ubicacion.lat!=null)found.push({lat:x.ubicacion.lat,lng:x.ubicacion.lon,label:x.nomenclatura})}catch(e){}if(found.length)break}}
+  const d=await fetch(u).then(r=>r.json());for(const x of (d.direcciones||[]))if(x.ubicacion&&x.ubicacion.lat!=null)found.push({lat:x.ubicacion.lat,lng:x.ubicacion.lon,label:x.nomenclatura+(x.localidad_censal&&x.localidad_censal.nombre&&!norm(x.nomenclatura).includes(norm(x.localidad_censal.nombre))?' ('+x.localidad_censal.nombre+')':'')})}catch(e){}if(found.length)break}}
  if(!found.length){try{const d=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ar&limit=3&q='+encodeURIComponent(txt+', Provincia de Buenos Aires')).then(r=>r.json());
   for(const x of d)found.push({lat:+x.lat,lng:+x.lon,label:x.display_name.split(',').slice(0,4).join(',')})}catch(e){}}
- const uniq=[];for(const f of found)if(!uniq.some(u=>Math.abs(u.lat-f.lat)<1e-4&&Math.abs(u.lng-f.lng)<1e-4))uniq.push(f);
+ const uniq=[];for(const f of found)if(!uniq.some(u=>distM(u,f)<300))uniq.push(f);
  if(!uniq.length){box.innerHTML='<div class="warn">No se encontró la dirección. Pruebe con calle y número y la localidad (ej.: Sargento Cabral 500, Gerli), o toque el lugar en el mapa.</div>';return}
  if(uniq.length===1){setRef({...uniq[0],typed:txt});return}
  box.innerHTML=`<p class="count">Se encontró más de un lugar. Elija el correcto:</p><div class="chips">${uniq.map((u,i)=>`<button class="chip" type="button" data-pick="${i}">${esc(u.label)}</button>`).join('')}</div>`;
