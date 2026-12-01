@@ -405,30 +405,70 @@ async function saveEdit(del){if(!db)return toast('La edición no está disponibl
 $('#save').onclick=()=>saveEdit(false);$('#cancel').onclick=()=>$('#dlg').close();$('#del').onclick=()=>{if($('#del').dataset.c){delete $('#del').dataset.c;saveEdit(true)}else{$('#del').dataset.c=1;$('#del').textContent='Confirmar: ocultar';setTimeout(()=>{delete $('#del').dataset.c;$('#del').textContent='Ocultar recurso'},4000)}};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);const ed=e.target.closest('[data-edit]');if(ed)openEdit(ed.dataset.edit);const fd=e.target.closest('[data-find]');if(fd){st.q=fd.dataset.find;st.j='';st.a='';st.ex=''}});
 /* Mapa propio: OpenStreetMap con Leaflet, cargado solo al abrir la sección. Usa la columna Coordenadas de la planilla ("-34.676354, -58.348411", como las copia Google Maps). */
-let LL=null,MAP=null;const ms={j:'',a:''};
+let LL=null,MAP=null;const ms={j:'',a:'',q:'',ref:null};
 function loadLeaflet(){if(LL)return LL;LL=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.appendChild(l);
  const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';s.crossOrigin='';s.onload=()=>res(window.L);s.onerror=()=>{LL=null;rej()};document.head.appendChild(s)});return LL}
 function vMapa(){if(MAP){MAP.remove();MAP=null}const areas=[...new Set(R.map(r=>r.a))].sort();
- $('#app').innerHTML=`<h1>Mapa</h1><p class="lead">Recursos con dirección. Toque un punto para ver los datos; los organismos que comparten edificio aparecen juntos.</p>
+ $('#app').innerHTML=`<h1>Mapa</h1><p class="lead">Recursos con dirección. Toque un punto para ver los datos; los organismos que comparten edificio aparecen juntos. Para buscar lo más cercano a un domicilio, escriba la dirección o toque el mapa.</p>
+ <form class="search" id="mform" autocomplete="off"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><input id="maddr" type="search" placeholder="Dirección de referencia: calle y número, localidad (ej.: Sargento Cabral 500, Gerli)" aria-label="Dirección de referencia" value="${esc(ms.ref&&ms.ref.typed||'')}"></form>
+ <p class="sub" style="margin:-18px 0 14px">La dirección se ubica con el servicio de direcciones del Estado (datos.gob.ar). No escriba nombres ni datos de la causa.</p>
+ <div id="mchoice"></div>
  <div class="chips" role="group" aria-label="Jurisdicción">${JL.map(j=>`<button class="chip" data-mj="${esc(j)}" aria-pressed="${ms.j===j}"><span class="dot" style="background:${JC[j]}"></span>${esc(j==='Provincia de Buenos Aires'?'Provincia':j)}</button>`).join('')}</div>
- <div class="row"><select id="marea" aria-label="Área temática"><option value="">Todas las áreas</option>${areas.map(a=>`<option ${ms.a===a?'selected':''}>${esc(a)}</option>`).join('')}</select><span class="count" id="mcount"></span></div>
- <div id="map" class="mapbox"><p class="empty">Cargando el mapa…</p></div>`;
+ <div class="row"><select id="marea" aria-label="Área temática"><option value="">Todas las áreas</option>${areas.map(a=>`<option ${ms.a===a?'selected':''}>${esc(a)}</option>`).join('')}</select><input id="mq" type="search" placeholder="Filtrar por palabra (ej.: unidad sanitaria, CPA)" aria-label="Filtrar por palabra" value="${esc(ms.q)}" style="padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);min-height:44px;font-size:15px;flex:1 1 260px;box-shadow:var(--sh1);outline:none">${ms.ref?'<button class="btn" id="mclr" type="button">Quitar punto de referencia</button>':''}<span class="count" id="mcount"></span></div>
+ <div id="map" class="mapbox"><p class="empty">Cargando el mapa…</p></div><div id="near"></div>`;
  document.querySelectorAll('[data-mj]').forEach(b=>b.onclick=()=>{ms.j=ms.j===b.dataset.mj?'':b.dataset.mj;vMapa()});
  $('#marea').onchange=e=>{ms.a=e.target.value;vMapa()};
+ let tq;$('#mq').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{ms.q=e.target.value;redrawMap()},350)});
+ $('#mform').onsubmit=e=>{e.preventDefault();findAddr($('#maddr').value)};
+ $('#mclr')&&($('#mclr').onclick=()=>{ms.ref=null;vMapa()});
  loadLeaflet().then(drawMap).catch(()=>{const el=$('#map');if(el)el.innerHTML='<p class="empty">No se pudo cargar el mapa. Revise la conexión y recargue la página.</p>'})}
+function redrawMap(){if(MAP){MAP.remove();MAP=null}const el=$('#map');if(!el)return;loadLeaflet().then(drawMap).catch(()=>{})}
+/* Ubicación de una dirección escrita: normalizador de direcciones del Estado (georef); si no la encuentra, OpenStreetMap. */
+const LOC_LA=/lan[uú]s|remedios|escalada|valent[ií]n alsina|monte chingolo|villa caraza|villa diamante|fiorito/i,LOC_AV=/avellaneda|sarand[ií]|wilde|gerli|pi[ñn]eyro|dock sud|dom[ií]nico|crucecita|isla maciel|inflamable|villa corina/i;
+async function findAddr(txt){const box=$('#mchoice');txt=String(txt||'').trim();if(!txt){box.innerHTML='';return}
+ box.innerHTML='<p class="count">Buscando la dirección…</p>';
+ const [calle,...resto]=txt.split(',');const loc=resto.join(',').trim();
+ const deps=LOC_LA.test(loc)&&!LOC_AV.test(loc)?['Lanús']:LOC_AV.test(loc)&&!LOC_LA.test(loc)?['Avellaneda']:loc?[loc]:['Avellaneda','Lanús'];
+ const vars=[...new Set([calle.trim(),calle.trim().replace(/^(av\.?|avda\.?|avenida|pje\.?|pasaje)\s+/i,'').replace(/\b(gral|dr|cnel|pte|gdor|sgto|tte)\.?\s+/gi,'')])];
+ const found=[];
+ for(const dep of deps){for(const v of vars){try{const u='https://apis.datos.gob.ar/georef/api/direcciones?provincia=06&max=3&departamento='+encodeURIComponent(dep)+'&direccion='+encodeURIComponent(v);
+  const d=await fetch(u).then(r=>r.json());for(const x of (d.direcciones||[]))if(x.ubicacion&&x.ubicacion.lat!=null)found.push({lat:x.ubicacion.lat,lng:x.ubicacion.lon,label:x.nomenclatura})}catch(e){}if(found.length)break}}
+ if(!found.length){try{const d=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ar&limit=3&q='+encodeURIComponent(txt+', Provincia de Buenos Aires')).then(r=>r.json());
+  for(const x of d)found.push({lat:+x.lat,lng:+x.lon,label:x.display_name.split(',').slice(0,4).join(',')})}catch(e){}}
+ const uniq=[];for(const f of found)if(!uniq.some(u=>Math.abs(u.lat-f.lat)<1e-4&&Math.abs(u.lng-f.lng)<1e-4))uniq.push(f);
+ if(!uniq.length){box.innerHTML='<div class="warn">No se encontró la dirección. Pruebe con calle y número y la localidad (ej.: Sargento Cabral 500, Gerli), o toque el lugar en el mapa.</div>';return}
+ if(uniq.length===1){setRef({...uniq[0],typed:txt});return}
+ box.innerHTML=`<p class="count">Se encontró más de un lugar. Elija el correcto:</p><div class="chips">${uniq.map((u,i)=>`<button class="chip" type="button" data-pick="${i}">${esc(u.label)}</button>`).join('')}</div>`;
+ box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>setRef({...uniq[+b.dataset.pick],typed:txt}))}
+function setRef(p){ms.ref=p;const box=$('#mchoice');if(box)box.innerHTML='';vMapa()}
+function distM(a,b){const R6=6371000,t=x=>x*Math.PI/180;const dLa=t(b.lat-a.lat),dLo=t(b.lng-a.lng);const h=Math.sin(dLa/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLo/2)**2;return 2*R6*Math.asin(Math.sqrt(h))}
+const fmtD=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toLocaleString('es-AR',{maximumFractionDigits:1})+' km';
 function drawMap(L){const el=$('#map');if(!el||!L)return;el.innerHTML='';
  const ll=v=>{const m=String(v??'').match(/(-?\d+[.,]\d+)\s*[,;]\s*(-?\d+[.,]\d+)/);return m?[parseFloat(m[1].replace(',','.')),parseFloat(m[2].replace(',','.'))]:[NaN,NaN]};
- const pts=R.filter(r=>(!ms.j||r.j===ms.j)&&(!ms.a||r.a===ms.a)).map(r=>{const [lat,lng]=ll(r.coord);return {r,lat,lng}}).filter(p=>isFinite(p.lat)&&isFinite(p.lng)&&p.lat<-20&&p.lat>-56&&p.lng<-50&&p.lng>-75);
+ const toks=norm(ms.q).split(/\s+/).filter(t=>t.length>1);
+ const base=R.filter(r=>(!ms.j||r.j===ms.j)&&(!ms.a||r.a===ms.a)&&toks.every(t=>[t,...(SYN[t]||[])].some(a=>r._t.includes(a))));
+ const pts=base.map(r=>{const [lat,lng]=ll(r.coord);return {r,lat,lng}}).filter(p=>isFinite(p.lat)&&isFinite(p.lng)&&p.lat<-20&&p.lat>-56&&p.lng<-50&&p.lng>-75);
  const groups=new Map();for(const p of pts){const k=p.lat.toFixed(4)+','+p.lng.toFixed(4);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
  const map=L.map(el,{scrollWheelZoom:false}).setView([-34.69,-58.38],13);MAP=map;
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  const css=getComputedStyle(document.documentElement);const col=j=>{const m=String(JC[j]||'var(--dep)').match(/--[\w-]+/);return (m&&css.getPropertyValue(m[0]).trim())||'#1F3864'};
  const all=[],local=[];
  for(const g of groups.values()){const ll=[g[0].lat,g[0].lng];all.push(ll);if(ll[0]>-34.82&&ll[0]<-34.6&&ll[1]>-58.5&&ll[1]<-58.25)local.push(ll);
-  L.circleMarker(ll,{radius:g.length>1?9:7,color:'#ffffff',weight:2,fillColor:col(g[0].r.j),fillOpacity:.95}).addTo(map)
+  L.circleMarker(ll,{radius:g.length>1?9:7,color:'#ffffff',weight:2,fillColor:col(g[0].r.j),fillOpacity:.95,bubblingMouseEvents:false}).addTo(map)
    .bindPopup(`<div class="pop">${g.map(({r})=>`<b>${esc(r.n)}</b><br>${esc(r.dir)}${r.loc?', '+esc(r.loc):''}${r.tel?`<br>Tel.: ${esc(r.tel)}`:''}${r.cel?`<br>${esc(r.cel)}`:''}<br><a href="#buscar" data-find="${esc(r.n)}">Ver ficha</a>`).join('<hr>')}</div>`,{maxWidth:320,maxHeight:300})}
- const sin=R.filter(r=>(!ms.j||r.j===ms.j)&&(!ms.a||r.a===ms.a)&&mapAddr(r)).length-pts.length;
+ const sin=base.filter(r=>mapAddr(r)).length-pts.length;
  $('#mcount').textContent=`${pts.length} recurso${pts.length===1?'':'s'} en ${groups.size} ubicaci${groups.size===1?'ón':'ones'}`+(sin?` · ${sin} sin ubicación en el mapa`:'');
+ /* Tocar el mapa marca un punto de referencia */
+ map.on('click',e=>setRef({lat:e.latlng.lat,lng:e.latlng.lng,label:'Punto marcado en el mapa',typed:''}));
+ const near=$('#near');
+ if(ms.ref){const ref=ms.ref;
+  L.circleMarker([ref.lat,ref.lng],{radius:11,color:'#ffffff',weight:3,fillColor:'#0c0b09',fillOpacity:1,bubblingMouseEvents:false}).addTo(map).bindTooltip('Punto de referencia',{permanent:true,direction:'top',offset:[0,-10]});
+  const ord=pts.map(p=>({...p,d:distM(ref,p)})).sort((a,b)=>a.d-b.d);const top=ord.slice(0,10);
+  top.slice(0,3).forEach(p=>L.polyline([[ref.lat,ref.lng],[p.lat,p.lng]],{color:'#0c0b09',weight:1.5,opacity:.45,dashArray:'4 6',interactive:false}).addTo(map));
+  const o=ref.lat+','+ref.lng;
+  if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3></div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts"><a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
+  const b=[[ref.lat,ref.lng],...top.slice(0,5).map(p=>[p.lat,p.lng])];map.fitBounds(b,{padding:[40,40],maxZoom:16});return}
+ if(near)near.innerHTML='';
  const fit=local.length?local:all;if(fit.length)map.fitBounds(fit,{padding:[30,30],maxZoom:15})}
 function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWith('mas')?'mas':h;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
