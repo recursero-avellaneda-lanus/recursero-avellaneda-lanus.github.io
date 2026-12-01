@@ -186,6 +186,8 @@ function vOficios(){const s=D.sheets.oficios.blocks[0];$('#app').innerHTML=`<h1>
  $('#qo').addEventListener('input',draw);draw()}
 function parsePer(txt,y){const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
  return txt.split('·').map(p=>{const m=norm(p).match(/(\d+)\s*al\s*(\d+)\s*de\s*(\w+)/);if(!m)return null;const mo=M.indexOf(m[3]);return mo<0?null:{a:new Date(y,mo,+m[1]),b:new Date(y,mo,+m[2],23,59)}}).filter(Boolean)}
+/* Teléfono del organismo de turno: se toma del recurso con el mismo nombre (celular de guardia o, si no hay, teléfono). */
+function guardTel(name){const r=R.find(x=>norm(x.n)===norm(name));if(!r)return '';const c=String(r.cel||r.tel||'');return c.replace(/^[^:\d]*:\s*/,'').replace(/\s*\([^)]*\)/g,'').trim()}
 function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.turnos.blocks;const tabs=B.filter(b=>b.t==='table');
  const fam=tabs.find(b=>b.head&&b.head[0]==='Juzgado'),gar=tabs.find(b=>b.head&&b.head[0]==='Período'),ase=tabs.find(b=>b.head&&b.head[0]==='Mes'),fer=tabs.find(b=>b.head&&/^Juzgado de Familia$/.test(b.head[0]));
  let tf='Cronograma no cargado para este año',tg=tf,ta=tf,tfc='';
@@ -195,7 +197,7 @@ function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.tur
  const feria=now.getMonth()===0&&y===2027;
  $('#app').innerHTML=`<h1>Turnos y feria</h1><p class="lead">Hoy, ${now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.</p>
  ${feria?'<div class="warn"><b>Feria judicial de enero.</b> Consulte abajo qué juzgado atiende cada juzgado de familia.</div>':''}
- <div class="today"><div><small>Juzgado de Familia de turno</small><b>${esc(feria?'Ver feria':tf)}</b>${tfc?`<small>Guardia: ${esc(tfc)}</small>`:''}</div><div><small>Juzgado de Garantías de turno</small><b>${esc(tg)}</b></div><div><small>Asesoría Tutelar de turno</small><b>${esc(ta)}</b></div></div>
+ <div class="today"><div><small>Juzgado de Familia de turno</small><b>${esc(feria?'Ver feria':tf)}</b>${tfc?`<small>Guardia: ${esc(tfc)}</small>`:''}</div><div><small>Juzgado de Garantías de turno</small><b>${esc(tg)}</b>${guardTel(tg)?`<small>Guardia: ${esc(guardTel(tg))}</small>`:''}</div><div><small>Asesoría Tutelar de turno</small><b>${esc(ta)}</b>${guardTel(ta)?`<small>Teléfono: ${esc(guardTel(ta))}</small>`:''}</div></div>
  ${fer?`<h2>Feria de enero de 2027: ¿quién atiende mi juzgado?</h2><div class="row"><select id="fj">${fer.rows.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select></div><div class="today" id="fr"></div>`:''}
  ${sheet('turnos')}`;
  const fj=$('#fj');if(fj){const d=()=>{const r=fer.rows[fj.value];$('#fr').innerHTML=`<div><small>Del 1 al 15 de enero</small><b>${esc(r[1])}</b></div><div><small>Del 16 al 31 de enero</small><b>${esc(r[2])}</b></div>`};fj.onchange=d;fj.value='5';d()}}
