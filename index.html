@@ -201,12 +201,13 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 .splash-active .brand img{opacity:0!important;transition:none!important}
 
 /* ── ORBITAL ─────────────────────────────────────────────── */
-#orbit{position:fixed;right:max(-80px,calc(50vw - 780px));top:64px;width:580px;height:580px;pointer-events:none;z-index:0;opacity:.55;transition:opacity .6s}
+#orbit{--k:.8;position:fixed;right:max(-6px,calc(50vw - 780px));top:64px;width:580px;height:580px;pointer-events:none;z-index:0;opacity:.55;transition:opacity .6s}
 .splash-active #orbit{opacity:0}
 .o-ring{position:absolute;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);top:50%;left:50%;transform:translate(-50%,-50%)}
-.o-r1{width:200px;height:200px}
-.o-r2{width:360px;height:360px}
-.o-r3{width:520px;height:520px}
+.o-r1{width:calc(200px*var(--k));height:calc(200px*var(--k))}
+.o-r2{width:calc(360px*var(--k));height:calc(360px*var(--k))}
+.o-r3{width:calc(520px*var(--k));height:calc(520px*var(--k))}
+@media(min-width:1700px){#orbit{--k:1;right:calc(50vw - 780px)}}
 .o-mini{position:absolute;top:50%;left:50%;width:128px;background:var(--card);border-radius:10px;padding:7px 10px 7px 12px;font-size:10px;line-height:1.35;border-left:3px solid var(--c,#999);box-shadow:0 2px 10px rgba(0,0,0,.13);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);opacity:0;transition:opacity .4s}
 .o-mini.loaded{opacity:1}
 .o-mini .o-mini-jur{font-size:9px;color:var(--c,#999);font-weight:600;letter-spacing:.03em;text-transform:uppercase;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis}
@@ -239,11 +240,10 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 /* En pantallas chicas las órbitas ocupan una franja propia sobre el buscador, solo en la portada. */
 @media(max-width:768px){
   #orbit{display:none}
-  body.home #orbit{display:block;position:relative;top:0;right:0;width:100%;height:230px;margin-top:6px;overflow:hidden;opacity:.9}
+  body.home #orbit{--k:.46;display:block;position:relative;top:0;right:0;width:100%;height:290px;margin-top:6px;overflow:hidden;opacity:.9}
   body.home.splash-active #orbit{opacity:0}
   body.home main{padding-top:14px}
-  .o-r1{width:104px;height:70px}.o-r2{width:188px;height:126px}.o-r3{width:272px;height:182px}
-  .o-mini{width:108px}
+  .o-mini{width:100px}
 }
 @media(max-width:768px) and (prefers-reduced-motion:reduce){body.home #orbit{display:none}body.home main{padding-top:52px}}
 @media(max-width:600px){h1{font-size:clamp(44px,13vw,80px)};main{padding-top:52px}}
@@ -482,6 +482,10 @@ function vOficios(){const s=D.sheets.oficios.blocks[0];$('#app').innerHTML=`<h1>
 function guardTel(name){const r=R.find(x=>norm(x.n)===norm(name));if(!r)return '';const c=String(r.cel||r.tel||'');return c.replace(/^[^:\d]*:\s*/,'').replace(/\s*\([^)]*\)/g,'').trim()}
 function parsePer(txt,y){const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
  return txt.split('·').map(p=>{const m=norm(p).match(/(\d+)\s*al\s*(\d+)\s*de\s*(\w+)/);if(!m)return null;const mo=M.indexOf(m[3]);return mo<0?null:{a:new Date(y,mo,+m[1]),b:new Date(y,mo,+m[2],23,59)}}).filter(Boolean)}
+/* Fiscalías de turno según la fecha, a partir de las tablas con columnas Desde y Hasta (dd/mm/aaaa). */
+function ufiHoy(blocks,now){const f=t=>{const [d,m,a]=t.split('/').map(Number);return new Date(a,m-1,d)};const hoy=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const L=blocks.filter(b=>b.t==='table'&&b.head&&b.head[0]==='Fiscalía').flatMap(b=>b.rows).filter(r=>hoy>=f(r[4])&&hoy<=f(r[5]));
+ return `<h2>Fiscalías de turno hoy</h2>`+(L.length?`<div class="today">${L.map(r=>`<div><small>${esc(r[1])}</small><b>${esc(r[0])}</b><small>${esc(r[2])}<br>Turno: ${esc(r[3])}</small></div>`).join('')}</div>`:'<p class="lead">Cronograma de fiscalías no cargado para esta fecha.</p>')}
 function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.turnos.blocks;const tabs=B.filter(b=>b.t==='table');
  const fam=tabs.find(b=>b.head&&b.head[0]==='Juzgado'),gar=tabs.find(b=>b.head&&b.head[0]==='Período'),ase=tabs.find(b=>b.head&&b.head[0]==='Mes'),fer=tabs.find(b=>b.head&&/^Juzgado de Familia$/.test(b.head[0]));
  let tf='Cronograma no cargado para este año',tg=tf,ta=tf,tfc='';
@@ -492,6 +496,7 @@ function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.tur
  $('#app').innerHTML=`<h1>Turnos y feria</h1><p class="lead">Hoy, ${now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.</p>
  ${feria?'<div class="warn"><b>Feria judicial de enero.</b> Consulte abajo qué juzgado atiende cada juzgado de familia.</div>':''}
  <div class="today"><div><small>Juzgado de Familia de turno</small><b>${esc(feria?'Ver feria':tf)}</b>${tfc?`<small>Guardia: ${esc(tfc)}</small>`:''}</div><div><small>Juzgado de Garantías de turno</small><b>${esc(tg)}</b>${guardTel(tg)?`<small>Guardia: ${esc(guardTel(tg))}</small>`:''}</div><div><small>Asesoría Tutelar de turno</small><b>${esc(ta)}</b>${guardTel(ta)?`<small>Teléfono: ${esc(guardTel(ta))}</small>`:''}</div></div>
+ ${ufiHoy(B,now)}
  ${fer?`<h2>Feria de enero de 2027: ¿quién atiende mi juzgado?</h2><div class="row"><select id="fj">${fer.rows.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select></div><div class="today" id="fr"></div>`:''}
  ${sheet('turnos')}`;
  const fj=$('#fj');if(fj){const d=()=>{const r=fer.rows[fj.value];$('#fr').innerHTML=`<div><small>Del 1 al 15 de enero</small><b>${esc(r[1])}</b></div><div><small>Del 16 al 31 de enero</small><b>${esc(r[2])}</b></div>`};fj.onchange=d;fj.value='5';d()}}
@@ -601,7 +606,7 @@ async function loadCsv(){try{const r=await fetch('data/recursos.csv',{cache:'no-
   const mod=new Date(r.headers.get('Last-Modified')||NaN);if(!isNaN(mod))FECHA_PUB=mod.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'});
   const L=rows.map(r=>{const o={};Object.values(COLS).forEach(k=>o[k]='');h.forEach((k,i)=>{if(k)o[k]=String(r[i]??'').trim()});return o}).filter(o=>o.id&&o.n);
   return L.length?L:null}catch(e){return null}}
-Promise.all([fetch('data/data.json').then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
+Promise.all([fetch('data/data.json',{cache:'no-cache'}).then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
 async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]=await Promise.all([c.use('db'),c.use('user')]);
  if(user){isAdmin=!!(await user.canEdit())}document.body.classList.toggle('is-admin',isAdmin&&!!db);
  if(!db)return;db.collection('ediciones').onSnapshot(s=>{EDIT={};s.docs.forEach(d=>{if(d.exists)EDIT[d.id]=d.data()});refresh();const h=(location.hash||'#buscar').slice(1);if(h==='buscar'||h===''){$('#res')?drawRes():null}},()=>{})}catch(e){}}
@@ -663,9 +668,9 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
           repeat: -1,
           ease: 'none',
           onUpdate: function() {
-            var chica = window.innerWidth <= 768;
-            var x = Math.cos(ang.v) * slot.r * (chica ? 0.5 : 1);
-            var y = Math.sin(ang.v) * slot.r * (chica ? 0.34 : 1);
+            var k = window.innerWidth <= 768 ? 0.46 : window.innerWidth >= 1700 ? 1 : 0.8;
+            var x = Math.cos(ang.v) * slot.r * k;
+            var y = Math.sin(ang.v) * slot.r * k;
             el.style.transform = 'translate(calc(-50% + '+x+'px), calc(-50% + '+y+'px))';
           }
         });
