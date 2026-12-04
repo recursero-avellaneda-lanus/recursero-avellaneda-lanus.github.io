@@ -574,7 +574,7 @@ function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWit
  ({buscar:vBuscar,oficios:vOficios,turnos:vTurnos,correos:vCorreos,mapa:vMapa,mas:vMas}[v]||vBuscar)();
  if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
 function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();const v=R.filter(r=>r.est==='A verificar').length;
- $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
+ $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(FECHA_PUB||D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
 window.addEventListener('hashchange',route);
 const COLS={'ID':'id','Organismo / recurso':'n','Jurisdicción':'j','Área temática':'a','Subárea':'s','Servicios y prestaciones':'serv','Destinatarios':'dest','Dirección':'dir','Localidad':'loc','Teléfono':'tel','Celular / WhatsApp':'cel','Correo electrónico':'mail','Sitio web':'web','Horario':'hor','Recepción de oficios':'of','Referentes':'ref','Observaciones':'obs','Estado del dato':'est','Palabras clave':'kw','Fuente':'fue','Fecha del dato':'fec','Fuente web':'wsrc','Coordenadas':'coord'};
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
@@ -582,8 +582,11 @@ function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.lengt
  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
  if(f||row.length){row.push(f);rows.push(row)}return rows}
 /* Los recursos se leen de data/recursos.csv; si falta o está mal armado, se usa el respaldo de data.json. */
+let FECHA_PUB='';
 async function loadCsv(){try{const r=await fetch('data/recursos.csv',{cache:'no-cache'});if(!r.ok)return null;
   const rows=parseCSV((await r.text()).replace(/^\uFEFF/,''));const h=(rows.shift()||[]).map(x=>COLS[x.trim()]);if(!h.includes('id')||!h.includes('n'))return null;
+  /* GitHub Pages informa como fecha del archivo la de la última publicación. */
+  const mod=new Date(r.headers.get('Last-Modified')||NaN);if(!isNaN(mod))FECHA_PUB=mod.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'});
   const L=rows.map(r=>{const o={};Object.values(COLS).forEach(k=>o[k]='');h.forEach((k,i)=>{if(k)o[k]=String(r[i]??'').trim()});return o}).filter(o=>o.id&&o.n);
   return L.length?L:null}catch(e){return null}}
 Promise.all([fetch('data/data.json').then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
