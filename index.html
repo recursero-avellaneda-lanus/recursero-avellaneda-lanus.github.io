@@ -721,7 +721,9 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       .to(core, { scale: 1.05, duration: 1.4, ease: 'sine.inOut' }, 2.1)
 
       /* salida: el telón se cierra sobre el sello del encabezado */
-      .addLabel('out', 3.8)
+      .addLabel('out', 3.1)
+      /* la salida corre a velocidad normal para que el cierre no se corte */
+      .add(function() { tl.timeScale(1); }, 'out')
       .to([q('#splash-text'), q('.sp-ring'), q('#splash-skip')], { opacity: 0, y: -12, duration: 0.35, ease: 'power2.in' }, 'out')
       .to(q('.sp-top'), { yPercent: -100, duration: 0.7, ease: 'power3.inOut' }, 'out+=0.15')
       .to(q('.sp-bottom'), { yPercent: 100, duration: 0.7, ease: 'power3.inOut' }, 'out+=0.15')
@@ -738,7 +740,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       }, 'out+=0.25')
       .to({}, { duration: 1 }, 'out+=0.25');
 
-    splash.addEventListener('click', function() { if (tl.time() < 3.8) tl.seek('out'); });
+    tl.timeScale(1.5);
+    splash.addEventListener('click', function() { if (tl.time() < 3.1) { tl.seek('out'); tl.timeScale(1); } });
 
     function endSplash() {
       if (splashDone) return;
