@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recursero Avellaneda-Lanús</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
@@ -234,7 +236,16 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 .search input{font-weight:500}
 
 /* ── RESPONSIVE orbital ──────────────────────────────────── */
-@media(max-width:768px){#orbit{opacity:0 !important;pointer-events:none}}
+/* En pantallas chicas las órbitas ocupan una franja propia sobre el buscador, solo en la portada. */
+@media(max-width:768px){
+  #orbit{display:none}
+  body.home #orbit{display:block;position:relative;top:0;right:0;width:100%;height:230px;margin-top:6px;overflow:hidden;opacity:.9}
+  body.home.splash-active #orbit{opacity:0}
+  body.home main{padding-top:14px}
+  .o-r1{width:104px;height:70px}.o-r2{width:188px;height:126px}.o-r3{width:272px;height:182px}
+  .o-mini{width:108px}
+}
+@media(max-width:768px) and (prefers-reduced-motion:reduce){body.home #orbit{display:none}body.home main{padding-top:52px}}
 @media(max-width:600px){h1{font-size:clamp(44px,13vw,80px)};main{padding-top:52px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -570,6 +581,7 @@ function drawMap(L){const el=$('#map');if(!el||!L)return;el.innerHTML='';
  if(near)near.innerHTML='';
  const fit=local.length?local:all;if(fit.length)map.fitBounds(fit,{padding:[30,30],maxZoom:15})}
 function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWith('mas')?'mas':h;
+ document.body.classList.toggle('home',!['oficios','turnos','correos','mapa','mas'].includes(v));
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
  ({buscar:vBuscar,oficios:vOficios,turnos:vTurnos,correos:vCorreos,mapa:vMapa,mas:vMas}[v]||vBuscar)();
  if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
@@ -651,8 +663,9 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
           repeat: -1,
           ease: 'none',
           onUpdate: function() {
-            var x = Math.cos(ang.v) * slot.r;
-            var y = Math.sin(ang.v) * slot.r;
+            var chica = window.innerWidth <= 768;
+            var x = Math.cos(ang.v) * slot.r * (chica ? 0.5 : 1);
+            var y = Math.sin(ang.v) * slot.r * (chica ? 0.34 : 1);
             el.style.transform = 'translate(calc(-50% + '+x+'px), calc(-50% + '+y+'px))';
           }
         });
