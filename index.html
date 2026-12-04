@@ -164,6 +164,18 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
   .card{opacity:1;translate:0 0}
 }
 
+/* ── DERIVACIÓN, DATO VIEJO Y REPORTE ────────────────────── */
+.old{display:inline-block;font-size:12px;color:#8a5a00;background:#fdf3dc;border-radius:999px;padding:2px 10px;margin-top:8px}
+.btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.link{border:0;background:none;padding:6px 0;cursor:pointer;font-size:12.5px;color:var(--mute);text-decoration:underline}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 14px;box-shadow:var(--sh3);font-size:14px}
+#bar[hidden]{display:none}
+.has-bar{padding-bottom:110px}.has-bar .toast{bottom:150px}
+.sheetprev h2{margin:0 0 4px}.sheetprev .item{border-top:1px solid var(--line);padding:10px 0;font-size:14.5px;overflow-wrap:anywhere}.sheetprev .item b{display:block}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}body{background:#fff;padding:0}#print{display:block;color:#000;font-size:12pt;line-height:1.45}#print .item{border-top:1px solid #999;padding:8pt 0;break-inside:avoid;overflow-wrap:anywhere}#print .item b{display:block}#print a{color:#000}}
+
 /* ── SPLASH ──────────────────────────────────────────────── */
 #splash{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px}
 #splash-logo{width:112px;height:112px;border-radius:50%;box-shadow:0 8px 48px rgba(31,56,100,.18);display:block}
@@ -217,12 +229,12 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 <div id="splash" aria-hidden="true">
   <img id="splash-logo" src="logo.png" alt="" width="112" height="112">
   <div id="splash-text">
-    <b>Comisión de Familia</b>
-    <small>Colegio de la Magistratura y Función Judicial<br>Avellaneda-Lanús</small>
+    <b>Colegio de la Magistratura y la Función Judicial</b>
+    <small>Departamento Judicial Avellaneda-Lanús</small>
   </div>
 </div>
 <header><div class="top">
-<div class="brand"><img src="logo.png" alt="Colegio de la Magistratura y la Función Judicial Avellaneda-Lanús" width="48" height="48"><span>Recursero del Departamento Judicial Avellaneda-Lanús<small>Comisión de Familia · Colegio de la Magistratura y la Función Judicial</small></span></div>
+<div class="brand"><img src="logo.png" alt="Colegio de la Magistratura y la Función Judicial Avellaneda-Lanús" width="48" height="48"><span>Recursero del Departamento Judicial Avellaneda-Lanús<small>Colegio de la Magistratura y la Función Judicial</small></span></div>
 <nav aria-label="Secciones">
 <a href="#buscar">Buscar</a><a href="#oficios">Enviar un oficio</a><a href="#turnos">Turnos y feria</a><a href="#correos">Correos</a><a href="#mapa">Mapa</a><a href="#mas">Más</a>
 </nav></div></header>
@@ -239,6 +251,9 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 <main id="app"><p class="empty">Cargando el recursero…</p></main>
 <footer id="foot"></footer>
 <div class="toast" id="toast" role="status"></div>
+<div id="bar" hidden></div>
+<dialog id="dlg2"></dialog>
+<div id="print"></div>
 <dialog id="dlg"><form class="form" id="frm"></form><div class="dlgf"><button class="btn admin" id="del" type="button">Ocultar recurso</button><button class="btn" id="cancel" type="button">Cancelar</button><button class="btn pri" id="save" type="button">Guardar</button></div></dialog>
 <script>
 {
@@ -323,7 +338,7 @@ function mapQ(r){const d=mapAddr(r);if(!d)return '';const loc=String(r.loc||'').
 function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=mapQ(r);
  const deOnly=/domicilio electr/i.test(r.of);
  return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>${r._ed?' <span class="pill">Editado</span>':''}
- <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}</div><div class="bd">
+ <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}${oldBadge(r)}</div><div class="bd">
  ${r.dir?`<div class="kv">${ic('pin')}<span>${esc(r.dir)}${r.loc?', '+esc(r.loc):''}</span></div>`:''}
  ${r.tel?`<div class="kv">${ic('tel')}<span>${esc(r.tel)}</span></div>`:''}
  ${r.cel?`<div class="kv">${ic('wa')}<span>${esc(r.cel)}</span></div>`:''}
@@ -331,12 +346,72 @@ function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=
  ${r.hor?`<div class="kv">${ic('clock')}<span>${esc(r.hor)}</span></div>`:''}
  ${r.of?`<div class="${deOnly?'de':'kv'}">${deOnly?'':ic('doc')}<span><b>Oficios:</b> ${esc(r.of)}</span></div>`:''}
  ${v?`<div class="warn"><b>Dato a verificar.</b> ${esc(r.obs)}</div>`:''}
- <details class="more"><summary>Ver todos los datos</summary><dl>${[['Destinatarios',r.dest],['Referentes',r.ref],['Observaciones',v?'':r.obs],['Sitio web',r.web],['Estado',r.est],['Fuente',r.fue],['Fecha del dato',r.fec],['Fuente web',r.wsrc],['ID',r.id]].filter(x=>x[1]).map(([k,x])=>`<dt>${k}</dt><dd>${/^https:\/\/\S+$/.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x)}</dd>`).join('')}</dl></details></div>
- <div class="acts">${q?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
+ <details class="more"><summary>Ver todos los datos</summary><dl>${[['Destinatarios',r.dest],['Referentes',r.ref],['Observaciones',v?'':r.obs],['Sitio web',r.web],['Estado',r.est],['Fuente',r.fue],['Fecha del dato',r.fec],['Fuente web',r.wsrc],['ID',r.id]].filter(x=>x[1]).map(([k,x])=>`<dt>${k}</dt><dd>${/^https:\/\/\S+$/.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x)}</dd>`).join('')}</dl></details>${repBtn(r.id)}</div>
+ <div class="acts">${provBtn(r.id)}${pickBtn(r.id)}${q?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
  ${ws.map(n=>`<a class="btn" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`).join('')}
  ${r.mail?`<button class="btn" data-copy="${esc((r.mail.match(/[\w.+-]+@[\w.-]+\.\w+/)||[r.mail])[0])}">Copiar correo</button>`:''}
  ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}
  <button class="btn admin" data-edit="${esc(r.id)}">Editar</button></div></article>`}
+/* ── Proveído, hoja de derivación, antigüedad del dato y reporte de errores ── */
+const MAIL_REPORTE='comisionfamiliaavln@gmail.com';
+const SEL=new Set();
+const byId=id=>R.find(r=>r.id===id);
+function oldNote(r){const f=String(r.fec||'').trim(),now=new Date(),limit=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
+ if(!f||/sin fecha/i.test(f))return 'dato sin fecha, conviene confirmar';
+ const years=(f.match(/(19|20)\d\d/g)||[]).map(Number);if(!years.length)return '';
+ let m,d;
+ if(m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))d=new Date(+m[3],+m[2]-1,+m[1]);
+ else if(m=f.match(/^(\d{1,2})\/(\d{4})$/))d=new Date(+m[2],+m[1],0);
+ else d=new Date(Math.max(...years),11,31);
+ return d<limit?`dato de ${d.getFullYear()}, conviene confirmar`:''}
+const oldBadge=r=>{const t=oldNote(r);return t?`<br><span class="old">${esc(t[0].toUpperCase()+t.slice(1))}</span>`:''};
+const clean=t=>String(t||'').trim().replace(/[.;\s]+$/,'');
+function address(r){const d=clean(r.dir);if(!d||/reservad|^a confirmar/i.test(d))return '';const l=clean(r.loc);return l&&!norm(d).includes(norm(l))?d+', '+l:d}
+const cels=r=>String(r.cel||'').split('·').map(clean).filter(c=>c&&!/anterior/i.test(c));
+/* A la persona derivada no se le entregan celulares de guardia judicial, de magistrados ni de referentes. */
+function publicPhones(r){const tel=clean(r.tel);const ok=cels(r).filter(c=>/^(whatsapp|turnos|para el var[oó]n|guardia 24 h \(urgencias|guardia \(solo urgencias|lunes a viernes)/i.test(c)||(!tel&&r.j!=='Departamento Judicial'&&/^[\d(+]/.test(c)));return [tel,...ok].filter(Boolean).join(' · ')}
+function provText(r){const dj=cels(r),tel=clean(r.tel)||dj[0]||'',mail=(String(r.mail||'').match(/[\w.+-]+@[\w.-]+\.\w+/)||[''])[0];
+ const hor=clean(r.hor).replace(/^Inscripci[oó]n:\s*/i,'inscripción: ');
+ return [r.n,address(r)].filter(Boolean).join(', ')+(tel?` (tel. ${tel})`:mail?` (correo ${mail})`:'')+(hor?', '+hor.charAt(0).toLowerCase()+hor.slice(1):'')+'.'}
+function dirUrl(r){const m=String(r.coord||'').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);const q=m&&address(r)?m[1]+','+m[2]:mapQ(r);return q?'https://www.google.com/maps/dir/?api=1&destination='+q:''}
+function sheetRows(r){const hor=clean(r.hor),ins=/^inscripci[oó]n:\s*/i.test(hor);
+ return [['Dirección',address(r)],['Teléfono',publicPhones(r)],[ins?'Cómo inscribirse':'Horario',hor.replace(/^inscripci[oó]n:\s*/i,'')],['Cómo llegar',dirUrl(r)]].filter(x=>x[1])}
+const picked=()=>[...SEL].map(byId).filter(Boolean);
+const sheetText=()=>'Lugares a los que puede acudir\n\n'+picked().map(r=>[r.n,...sheetRows(r).map(([k,v])=>`${k}: ${v}`)].join('\n')).join('\n\n');
+const sheetHtml=()=>`<h2>Lugares a los que puede acudir</h2>`+picked().map(r=>`<div class="item"><b>${esc(r.n)}</b>${sheetRows(r).map(([k,v])=>`<div>${k}: ${k==='Cómo llegar'?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}</div>`).join('')}</div>`).join('');
+const pickBtn=id=>`<button class="btn" type="button" data-pick-r="${esc(id)}" aria-pressed="${SEL.has(id)}">${SEL.has(id)?'En la derivación ✓':'Agregar a derivación'}</button>`;
+const provBtn=id=>`<button class="btn" type="button" data-prov="${esc(id)}">Copiar para el proveído</button>`;
+const repBtn=id=>`<button class="link" type="button" data-rep="${esc(id)}">Reportar un error</button>`;
+function syncSel(){document.querySelectorAll('[data-pick-r]').forEach(b=>{const on=SEL.has(b.dataset.pickR);b.setAttribute('aria-pressed',on);b.textContent=on?'En la derivación ✓':'Agregar a derivación'});
+ const bar=$('#bar'),n=SEL.size;bar.hidden=!n;document.body.classList.toggle('has-bar',!!n);
+ bar.innerHTML=n?`<span><b>${n}</b> recurso${n===1?'':'s'} para derivar</span><button class="btn pri" type="button" data-sheet>Armar hoja</button><button class="btn" type="button" data-empty>Vaciar</button>`:''}
+function showSheet(){const d=$('#dlg2');d.innerHTML=`<div class="form sheetprev">${sheetHtml()}<p class="sub">La hoja no incluye datos de la causa. Revise los datos antes de entregarla.</p></div><div class="acts2"><button class="btn" type="button" data-close>Cerrar</button><button class="btn" type="button" data-sheetcopy>Copiar</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(sheetText())}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn pri" type="button" data-print>Imprimir</button></div>`;d.showModal()}
+let REP=null;
+function showReport(id){REP=byId(id);if(!REP)return;const d=$('#dlg2');
+ d.innerHTML=`<form class="form" id="repf"><h2 style="margin:0">Reportar un error</h2><p class="sub" style="margin:0">${esc(REP.n)}</p>
+ <label>Qué está mal<select name="tipo"><option>El teléfono no funciona</option><option>La dirección es incorrecta</option><option>Cambió el horario o la inscripción</option><option>El correo no funciona</option><option>El recurso ya no existe</option><option>Otro</option></select></label>
+ <label>Detalle<textarea name="det" placeholder="Si conoce el dato correcto, escríbalo acá. No incluya nombres ni datos de la causa."></textarea></label>
+ <p class="sub" style="margin:0">Se abre un correo ya redactado para ${MAIL_REPORTE}. Debe enviarlo desde su cuenta.</p></form>
+ <div class="acts2"><button class="btn" type="button" data-close>Cancelar</button><button class="btn" type="button" data-send="copy">Copiar mensaje</button><button class="btn" type="button" data-send="gmail">Abrir en Gmail</button><button class="btn pri" type="button" data-send="mail">Abrir correo</button></div>`;
+ d.showModal()}
+function sendReport(how){const f=new FormData($('#repf'));const subject=`Recursero: error en ${REP.n} (${REP.id})`;
+ const body=`Recurso: ${REP.n}\nID: ${REP.id}\nProblema: ${f.get('tipo')}\nDetalle: ${String(f.get('det')||'').trim()||'(sin detalle)'}\n\nDatos publicados:\nDirección: ${address(REP)||'-'}\nTeléfono: ${REP.tel||'-'}`;
+ if(how==='copy')return copyIn($('[data-send=copy]'),`Para: ${MAIL_REPORTE}\nAsunto: ${subject}\n\n${body}`);
+ const e=encodeURIComponent;
+ if(how==='gmail')window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL_REPORTE}&su=${e(subject)}&body=${e(body)}`,'_blank','noopener');
+ else location.href=`mailto:${MAIL_REPORTE}?subject=${e(subject)}&body=${e(body)}`}
+/* Dentro de un diálogo el aviso flotante queda tapado: la copia se confirma en el botón. */
+async function copyIn(b,t){await copy(t);const o=b.textContent;b.textContent='Copiado ✓';setTimeout(()=>b.textContent=o,1500)}
+document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
+ if(x=t('[data-prov]')){const r=byId(x.dataset.prov);if(r){copy(provText(r)).then(()=>{if(r.est==='A verificar'||oldNote(r))toast('Copiado. Atención: conviene confirmar el dato.')})}}
+ else if(x=t('[data-pick-r]')){const id=x.dataset.pickR;SEL.has(id)?SEL.delete(id):SEL.add(id);syncSel()}
+ else if(x=t('[data-rep]'))showReport(x.dataset.rep);
+ else if(t('[data-sheet]'))showSheet();
+ else if(t('[data-empty]')){SEL.clear();syncSel()}
+ else if(t('[data-close]'))$('#dlg2').close();
+ else if(x=t('[data-sheetcopy]'))copyIn(x,sheetText());
+ else if(t('[data-print]')){$('#print').innerHTML=sheetHtml();window.print()}
+ else if(x=t('[data-send]')){sendReport(x.dataset.send)}});
 const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados, fiscalías y defensorías','','','Departamento Judicial'],['Organismos provinciales y nacionales (informes y oficios)','','Acceso a la justicia y organismos judiciales','','Departamento Judicial']];
 function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search();const idle=!st.q&&!st.j&&!st.a&&!st.ex;
  $('#app').innerHTML=`<h1>¿Qué recurso necesita?</h1><p class="lead">Escriba una palabra: organismo, servicio, barrio, teléfono o tema. Ejemplos: crianza, internación, Servicio Local, Wilde, IOMA.</p>
@@ -404,7 +479,7 @@ async function saveEdit(del){if(!db)return toast('La edición no está disponibl
  try{await db.collection('ediciones').doc(id).set({f,deleted:!!del,at:new Date().toISOString()});$('#dlg').close();toast(del?'Recurso ocultado':'Cambios guardados')}catch(e){toast('No se pudo guardar: '+(e&&e.code||'error'))}}
 $('#save').onclick=()=>saveEdit(false);$('#cancel').onclick=()=>$('#dlg').close();$('#del').onclick=()=>{if($('#del').dataset.c){delete $('#del').dataset.c;saveEdit(true)}else{$('#del').dataset.c=1;$('#del').textContent='Confirmar: ocultar';setTimeout(()=>{delete $('#del').dataset.c;$('#del').textContent='Ocultar recurso'},4000)}};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);const ed=e.target.closest('[data-edit]');if(ed)openEdit(ed.dataset.edit);const fd=e.target.closest('[data-find]');if(fd){st.q=fd.dataset.find;st.j='';st.a='';st.ex=''}});
-/* Mapa propio: OpenStreetMap con Leaflet, cargado solo al abrir la sección. Usa la columna Coordenadas de la planilla ("-34.676354, -58.348411", como las copia Google Maps). */
+/* Mapa propio: OpenStreetMap con Leaflet, cargado solo al abrir la sección. Usa la columna Coordenadas de data/recursos.csv ("-34.676354, -58.348411", como las copia Google Maps). */
 let LL=null,MAP=null;const ms={j:'',a:'',q:'',ref:null};
 function loadLeaflet(){if(LL)return LL;LL=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.appendChild(l);
  const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';s.crossOrigin='';s.onload=()=>res(window.L);s.onerror=()=>{LL=null;rej()};document.head.appendChild(s)});return LL}
@@ -466,7 +541,7 @@ function drawMap(L){const el=$('#map');if(!el||!L)return;el.innerHTML='';
   const ord=pts.map(p=>({...p,d:distM(ref,p)})).sort((a,b)=>a.d-b.d);const top=ord.slice(0,20);
   top.slice(0,3).forEach(p=>L.polyline([[ref.lat,ref.lng],[p.lat,p.lng]],{color:'#0c0b09',weight:1.5,opacity:.45,dashArray:'4 6',interactive:false}).addTo(map));
   const o=ref.lat+','+ref.lng;
-  if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3></div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts"><a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
+  if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3>${oldBadge(p.r)}</div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts">${pickBtn(p.r.id)}<a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
   const b=[[ref.lat,ref.lng],...top.slice(0,5).map(p=>[p.lat,p.lng])];map.fitBounds(b,{padding:[40,40],maxZoom:16});return}
  if(near)near.innerHTML='';
  const fit=local.length?local:all;if(fit.length)map.fitBounds(fit,{padding:[30,30],maxZoom:15})}
@@ -477,19 +552,17 @@ function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWit
 function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();const v=R.filter(r=>r.est==='A verificar').length;
  $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
 window.addEventListener('hashchange',route);
-const SHEET_CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vReQcpckFshE_vlBZj-6TtgGI_CsI86YOAl9-eWUmR0XrWPyxyF_YB_yeBWTCzChRixPV2dtjUIpsG9/pub?gid=1147972633&single=true&output=csv';
 const COLS={'ID':'id','Organismo / recurso':'n','Jurisdicción':'j','Área temática':'a','Subárea':'s','Servicios y prestaciones':'serv','Destinatarios':'dest','Dirección':'dir','Localidad':'loc','Teléfono':'tel','Celular / WhatsApp':'cel','Correo electrónico':'mail','Sitio web':'web','Horario':'hor','Recepción de oficios':'of','Referentes':'ref','Observaciones':'obs','Estado del dato':'est','Palabras clave':'kw','Fuente':'fue','Fecha del dato':'fec','Fuente web':'wsrc','Coordenadas':'coord'};
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
  if(f||row.length){row.push(f);rows.push(row)}return rows}
-async function loadSheet(){if(!SHEET_CSV_URL)return null;
- const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),8000);
- try{const r=await fetch(SHEET_CSV_URL,{signal:ctl.signal,cache:'no-store'});if(!r.ok)return null;
-  const rows=parseCSV(await r.text());const h=(rows.shift()||[]).map(x=>COLS[x.trim()]);if(!h.includes('id')||!h.includes('n'))return null;
+/* Los recursos se leen de data/recursos.csv; si falta o está mal armado, se usa el respaldo de data.json. */
+async function loadCsv(){try{const r=await fetch('data/recursos.csv',{cache:'no-cache'});if(!r.ok)return null;
+  const rows=parseCSV((await r.text()).replace(/^\uFEFF/,''));const h=(rows.shift()||[]).map(x=>COLS[x.trim()]);if(!h.includes('id')||!h.includes('n'))return null;
   const L=rows.map(r=>{const o={};Object.values(COLS).forEach(k=>o[k]='');h.forEach((k,i)=>{if(k)o[k]=String(r[i]??'').trim()});return o}).filter(o=>o.id&&o.n);
-  return L.length?L:null}catch(e){return null}finally{clearTimeout(tm)}}
-Promise.all([fetch('data/data.json').then(r=>r.json()),loadSheet()]).then(([d,s])=>{D=d;if(s){D.recursos=s;D.fuenteDatos='planilla'}refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
+  return L.length?L:null}catch(e){return null}}
+Promise.all([fetch('data/data.json').then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
 async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]=await Promise.all([c.use('db'),c.use('user')]);
  if(user){isAdmin=!!(await user.canEdit())}document.body.classList.toggle('is-admin',isAdmin&&!!db);
  if(!db)return;db.collection('ediciones').onSnapshot(s=>{EDIT={};s.docs.forEach(d=>{if(d.exists)EDIT[d.id]=d.data()});refresh();const h=(location.hash||'#buscar').slice(1);if(h==='buscar'||h===''){$('#res')?drawRes():null}},()=>{})}catch(e){}}
