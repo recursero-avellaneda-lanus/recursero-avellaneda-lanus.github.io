@@ -181,8 +181,13 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 
 /* ── SPLASH ──────────────────────────────────────────────── */
 #splash{position:fixed;inset:0;height:100vh;height:100lvh;z-index:999;overflow:hidden;cursor:pointer;color:#f5f4f0}
-#splash-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#27467c 0,#101c36 48%,#05080f 100%)}
-html.sp-on{background:#05080f}
+#splash-bg{position:absolute;inset:0;background-color:#0b1427;background:radial-gradient(ellipse at 50% 42%,#27467c 0,#101c36 48%,#05080f 100%)}
+html.sp-on,html.sp-on body{background:#0b1427!important}
+html.sp-on body>:not(#splash){visibility:hidden}
+html.sp-on #splash{top:-140px;bottom:-140px;height:auto}
+html.sp-on #splash .sp-stage{top:140px;bottom:140px}
+html.sp-on #splash-skip{bottom:164px}
+@media(max-width:768px){html.sp-on #splash-skip{top:calc(154px + env(safe-area-inset-top))}}
 @media(max-width:768px){#splash-skip{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}.sp-stage{height:100vh;height:100svh}}
 .sp-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,4vmin,48px);padding:0 20px}
 #splash{--L:clamp(150px,min(38vmin,46vw),600px)}
