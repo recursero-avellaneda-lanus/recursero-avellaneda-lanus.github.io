@@ -355,7 +355,7 @@ function merged(){const base=D.recursos.map(r=>EDIT[r.id]?{...r,...EDIT[r.id].f,
  for(const [id,e] of Object.entries(EDIT))if(!D.recursos.some(r=>r.id===id))base.push({id,...e.f,_ed:1,_del:e.deleted});
  return base.filter(r=>!r._del).map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
 function search(){const toks=norm(st.q).split(/\s+/).filter(t=>t.length>1);
- let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a)&&(!st.ex||r.j!==st.ex));
+ let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a)&&(!st.ex||!st.ex.split('|').includes(r.j)));
  if(toks.length){L=L.map(r=>{let sc=0;for(const t of toks){const al=[t,...(SYN[t]||[])];const hit=al.some(a=>r._t.includes(a));if(!hit)return null;sc+=al.some(a=>r._n.includes(a))?5:1}
   return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r)}
  return L}
@@ -447,7 +447,7 @@ document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  else if(x=t('[data-sheetcopy]'))copyIn(x,sheetText());
  else if(t('[data-print]')){$('#print').innerHTML='<img class="wm" src="logo.png" alt="">'+sheetHtml();$('#print .wm').decode().catch(()=>{}).then(()=>window.print())}
  else if(x=t('[data-send]')){sendReport(x.dataset.send)}});
-const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados, fiscalías y defensorías','','','Departamento Judicial'],['Organismos provinciales y nacionales (informes y oficios)','','Acceso a la justicia y organismos judiciales','','Departamento Judicial']];
+const QUICK=[['Taller de crianza','crianza',''],['Violencia de género','','Violencias por razones de género y familiar'],['Niñez y Servicios Locales','','Niñez y adolescencia'],['Salud mental y consumos','','Salud mental y consumos'],['Urgencias y líneas','','Urgencias y líneas de atención'],['Comisarías','comisaria',''],['Varones','','Varones que ejercen violencia'],['Diversidad','','Diversidad sexual e identidad de género'],['Discapacidad','','Discapacidad'],['Juzgados, fiscalías y defensorías','','','Departamento Judicial'],['Organismos provinciales y nacionales (informes y oficios)','','Acceso a la justicia y organismos judiciales','','Departamento Judicial|Avellaneda|Lanús']];
 function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search();const idle=!st.q&&!st.j&&!st.a&&!st.ex;
  $('#app').innerHTML=`<h1>¿Qué recurso necesita?</h1><p class="lead">Escriba una palabra: organismo, servicio, barrio, teléfono o tema. Ejemplos: crianza, internación, Servicio Local, Wilde, IOMA.</p>
  <div class="search">${'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'}<input id="q" type="search" autocomplete="off" placeholder="Escriba una palabra" value="${esc(st.q)}" aria-label="Buscar"></div>
