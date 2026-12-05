@@ -179,10 +179,11 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 @media print{body>*:not(#print){display:none!important}body{background:#fff;padding:0}#print{display:block;color:#000;font-size:12pt;line-height:1.45}#print .item{border-top:1px solid #999;padding:8pt 0;break-inside:avoid;overflow-wrap:anywhere}#print .item b{display:block}#print a{color:#000}#print .wm{display:block;position:fixed;left:50%;top:50%;width:13cm;transform:translate(-50%,-50%);opacity:.09;z-index:-1}}
 
 /* ── SPLASH ──────────────────────────────────────────────── */
-#splash{position:fixed;inset:0;z-index:999;overflow:hidden;cursor:pointer;color:#f5f4f0}
+#splash{position:fixed;inset:0;height:100vh;height:100lvh;z-index:999;overflow:hidden;cursor:pointer;color:#f5f4f0}
 #splash-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#27467c 0,#101c36 48%,#05080f 100%)}
 .sp-bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3}
 .sp-top{top:0}.sp-bottom{bottom:0}
+@media(max-width:768px){.sp-bar{display:none}#splash-skip{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}.sp-stage{height:100vh;height:100svh}}
 .sp-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 20px}
 .sp-core{position:relative;width:148px;height:148px;flex:none}
 #splash-logo{position:relative;z-index:2;width:148px;height:148px;border-radius:50%;background:#fff;padding:4px;display:block;opacity:0;box-shadow:0 0 70px rgba(130,170,255,.55)}
@@ -715,13 +716,13 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         { x: Math.cos(a) * dist, y: Math.sin(a) * dist, opacity: 0, duration: 1.1 + Math.random() * 0.7, ease: 'expo.out', immediateRender: false }, 1.2);
     });
     tl.fromTo(q('#splash-text .w'), { opacity: 0, y: 34, filter: 'blur(12px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.07, ease: 'power3.out' }, 1.55)
-      .fromTo(q('#splash-text small'), { opacity: 0, letterSpacing: '0.6em' }, { opacity: 1, letterSpacing: '0.22em', duration: 0.9, ease: 'power3.out' }, 2.15)
-      .to(q('.sp-lines i'), { scaleX: 1, duration: 0.5, stagger: 0.08, ease: 'power3.out' }, 2.3)
-      .to(core, { scale: 1.05, duration: 1.4, ease: 'sine.inOut' }, 2.1)
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.035, ease: 'power3.out' }, 1.45)
+      .fromTo(q('#splash-text small'), { opacity: 0, letterSpacing: '0.6em' }, { opacity: 1, letterSpacing: '0.22em', duration: 0.6, ease: 'power3.out' }, 1.8)
+      .to(q('.sp-lines i'), { scaleX: 1, duration: 0.35, stagger: 0.05, ease: 'power3.out' }, 1.95)
+      .to(core, { scale: 1.05, duration: 0.7, ease: 'sine.inOut' }, 1.9)
 
       /* salida: el telón se cierra sobre el sello del encabezado */
-      .addLabel('out', 3.1)
+      .addLabel('out', 2.6)
       /* la salida corre a velocidad normal para que el cierre no se corte */
       .add(function() { tl.timeScale(1); }, 'out')
       .to([q('#splash-text'), q('.sp-ring'), q('#splash-skip')], { opacity: 0, y: -12, duration: 0.35, ease: 'power2.in' }, 'out')
@@ -734,14 +735,14 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         var sr = splashLogo.getBoundingClientRect(), tr = brand.getBoundingClientRect();
         var x = tr.left + tr.width / 2, y = tr.top + tr.height / 2;
         gsap.to(splashLogo, { x: x - (sr.left + sr.width / 2), y: y - (sr.top + sr.height / 2), scale: tr.width / sr.width,
-          boxShadow: '0 0 0 rgba(0,0,0,0)', duration: 0.85, ease: 'power4.inOut' });
+          boxShadow: '0 0 0 rgba(0,0,0,0)', duration: 0.6, ease: 'power4.inOut' });
         gsap.fromTo(q('#splash-bg'), { clipPath: 'circle(150% at ' + x + 'px ' + y + 'px)' },
-          { clipPath: 'circle(0% at ' + x + 'px ' + y + 'px)', duration: 0.95, ease: 'power3.inOut' });
+          { clipPath: 'circle(0% at ' + x + 'px ' + y + 'px)', duration: 0.65, ease: 'power3.inOut' });
       }, 'out+=0.25')
-      .to({}, { duration: 1 }, 'out+=0.25');
+      .to({}, { duration: 0.68 }, 'out+=0.25');
 
-    tl.timeScale(1.5);
-    splash.addEventListener('click', function() { if (tl.time() < 3.1) { tl.seek('out'); tl.timeScale(1); } });
+    tl.timeScale(2);
+    splash.addEventListener('click', function() { if (tl.time() < 2.6) { tl.seek('out'); tl.timeScale(1); } });
 
     function endSplash() {
       if (splashDone) return;
