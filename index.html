@@ -184,20 +184,21 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 #splash-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#27467c 0,#101c36 48%,#05080f 100%)}
 html.sp-on{background:#05080f}
 @media(max-width:768px){#splash-skip{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}.sp-stage{height:100vh;height:100svh}}
-.sp-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 20px}
-.sp-core{position:relative;width:148px;height:148px;flex:none}
-#splash-logo{position:relative;z-index:2;width:148px;height:148px;border-radius:50%;background:#fff;padding:4px;display:block;opacity:0;box-shadow:0 0 70px rgba(130,170,255,.55)}
+.sp-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,4vmin,48px);padding:0 20px}
+#splash{--L:clamp(150px,min(38vmin,46vw),600px)}
+.sp-core{position:relative;width:var(--L);height:var(--L);flex:none}
+#splash-logo{position:relative;z-index:2;width:var(--L);height:var(--L);border-radius:50%;background:#fff;padding:4px;display:block;opacity:0;box-shadow:0 0 70px rgba(130,170,255,.55)}
 .sp-ring,.sp-flare,.sp-dot,.sp-beam{position:absolute;left:50%;top:50%;opacity:0;pointer-events:none}
 .sp-ring{border:1px solid rgba(255,255,255,.22);border-radius:50%;translate:-50% -50%}
 .sp-flare{width:min(120vw,1100px);height:3px;translate:-50% -50%;background:linear-gradient(90deg,transparent,#9fc2ff 35%,#fff 50%,#9fc2ff 65%,transparent);filter:blur(1px);box-shadow:0 0 34px 8px rgba(120,170,255,.45)}
-.sp-beam{width:150px;height:3px;margin:-1.5px 0 0 -150px;transform-origin:100% 50%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 18px 2px var(--c)}
+.sp-beam{width:var(--L);height:3px;margin:-1.5px 0 0 calc(-1 * var(--L));transform-origin:100% 50%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 18px 2px var(--c)}
 .sp-dot{width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 2px var(--c)}
 #splash-text{text-align:center;line-height:1.25}
-#splash-text b{display:block;font-size:clamp(22px,3.6vw,42px);font-weight:700;letter-spacing:-.035em;max-width:21ch;margin:auto;text-wrap:balance}
+#splash-text b{display:block;font-size:clamp(26px,min(6.4vmin,7.6vw),96px);font-weight:700;letter-spacing:-.035em;max-width:21ch;margin:auto;text-wrap:balance}
 #splash-text .w{display:inline-block;white-space:pre;opacity:0}
-#splash-text small{display:block;font-size:clamp(12px,1.4vw,15px);color:#b9c4da;margin-top:14px;letter-spacing:.22em;text-transform:uppercase;opacity:0}
+#splash-text small{display:block;font-size:clamp(12px,min(2.1vmin,3.2vw),30px);color:#b9c4da;margin-top:14px;letter-spacing:.22em;text-transform:uppercase;opacity:0}
 .sp-lines{display:flex;justify-content:center;gap:8px;margin-top:20px}
-.sp-lines i{width:min(12vw,86px);height:4px;border-radius:4px;background:var(--c);transform:scaleX(0)}
+.sp-lines i{width:min(13vw,calc(var(--L)*.6));height:5px;border-radius:4px;background:var(--c);transform:scaleX(0)}
 #splash-skip{position:absolute;right:20px;bottom:24px;z-index:4;background:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#dfe6f5;padding:6px 16px;font-size:13px;cursor:pointer}
 .splash-active .brand img{opacity:0!important;transition:none!important}
 
@@ -256,7 +257,7 @@ html.sp-on{background:#05080f}
   <div id="splash-bg"></div>
   <div class="sp-stage" aria-hidden="true">
     <div class="sp-core">
-      <i class="sp-ring" style="width:230px;height:230px"></i><i class="sp-ring" style="width:390px;height:390px"></i><i class="sp-ring" style="width:580px;height:580px"></i>
+      <i class="sp-ring" style="width:calc(var(--L)*1.6);height:calc(var(--L)*1.6)"></i><i class="sp-ring" style="width:calc(var(--L)*2.7);height:calc(var(--L)*2.7)"></i><i class="sp-ring" style="width:calc(var(--L)*4);height:calc(var(--L)*4)"></i>
       <i class="sp-flare"></i><i class="sp-beam" style="--c:#43a047"></i><i class="sp-beam" style="--c:#1E9BD7"></i><i class="sp-beam" style="--c:#E81F76"></i><i class="sp-beam" style="--c:#9aa8b8"></i><i class="sp-beam" style="--c:#5b7fd1"></i>
       <img id="splash-logo" src="logo.png" alt="" width="148" height="148">
     </div>
@@ -711,7 +712,7 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         { opacity: 1, scale: 1, filter: 'blur(0px) brightness(1)', duration: 0.85, ease: 'expo.out' }, 1.18)
       .fromTo(q('.sp-ring'), { opacity: 1, scale: 0.2 }, { scale: 1, opacity: 0.55, duration: 1.4, stagger: 0.1, ease: 'expo.out' }, 1.2);
     dots.forEach(function(d, i) {
-      var a = Math.random() * Math.PI * 2, dist = 130 + Math.random() * 330;
+      var a = Math.random() * Math.PI * 2, L = core.offsetWidth, dist = L * (0.9 + Math.random() * 2.2);
       tl.fromTo(d, { x: 0, y: 0, opacity: 1, scale: 0.5 + Math.random() },
         { x: Math.cos(a) * dist, y: Math.sin(a) * dist, opacity: 0, duration: 1.1 + Math.random() * 0.7, ease: 'expo.out', immediateRender: false }, 1.2);
     });
@@ -740,7 +741,7 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       }, 'out+=0.25')
       .to({}, { duration: 0.68 }, 'out+=0.25');
 
-    tl.timeScale(2);
+    tl.timeScale(1.45);
     splash.addEventListener('click', function() { if (tl.time() < 2.6) { tl.seek('out'); tl.timeScale(1); } });
 
     function endSplash() {
