@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4f0">
 <title>Recursero Avellaneda-Lanús</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,7 +26,7 @@ a{color:var(--navy2)}button,input,select,textarea{font:inherit;color:inherit}
 
 /* ── HEADER ─────────────────────────────────────────────── */
 header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
-.top{max-width:1240px;margin:auto;padding:13px max(4vw,20px);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top{max-width:1240px;margin:auto;padding:calc(13px + env(safe-area-inset-top)) max(4vw,20px,env(safe-area-inset-right)) 13px max(4vw,20px,env(safe-area-inset-left));display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .brand{font-weight:700;font-size:15px;line-height:1.2;margin-right:auto;display:flex;align-items:center;gap:14px;letter-spacing:-.02em;color:var(--ink)}
 .brand img{width:40px;height:40px;border-radius:50%;background:var(--line);padding:2px;flex:none;transition:transform var(--dur) var(--ease)}
 .brand img:hover{transform:scale(1.06)}
@@ -181,9 +182,8 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 /* ── SPLASH ──────────────────────────────────────────────── */
 #splash{position:fixed;inset:0;height:100vh;height:100lvh;z-index:999;overflow:hidden;cursor:pointer;color:#f5f4f0}
 #splash-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#27467c 0,#101c36 48%,#05080f 100%)}
-.sp-bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3}
-.sp-top{top:0}.sp-bottom{bottom:0}
-@media(max-width:768px){.sp-bar{display:none}#splash-skip{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}.sp-stage{height:100vh;height:100svh}}
+html.sp-on{background:#05080f}
+@media(max-width:768px){#splash-skip{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}.sp-stage{height:100vh;height:100svh}}
 .sp-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 20px}
 .sp-core{position:relative;width:148px;height:148px;flex:none}
 #splash-logo{position:relative;z-index:2;width:148px;height:148px;border-radius:50%;background:#fff;padding:4px;display:block;opacity:0;box-shadow:0 0 70px rgba(130,170,255,.55)}
@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 #splash-text small{display:block;font-size:clamp(12px,1.4vw,15px);color:#b9c4da;margin-top:14px;letter-spacing:.22em;text-transform:uppercase;opacity:0}
 .sp-lines{display:flex;justify-content:center;gap:8px;margin-top:20px}
 .sp-lines i{width:min(12vw,86px);height:4px;border-radius:4px;background:var(--c);transform:scaleX(0)}
-#splash-skip{position:absolute;right:20px;bottom:calc(9vh + 14px);z-index:4;background:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#dfe6f5;padding:6px 16px;font-size:13px;cursor:pointer}
+#splash-skip{position:absolute;right:20px;bottom:24px;z-index:4;background:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#dfe6f5;padding:6px 16px;font-size:13px;cursor:pointer}
 .splash-active .brand img{opacity:0!important;transition:none!important}
 
 /* ── ORBITAL ─────────────────────────────────────────────── */
@@ -266,7 +266,6 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
       <div class="sp-lines"><i style="--c:#2E7D32"></i><i style="--c:#1E9BD7"></i><i style="--c:#E81F76"></i><i style="--c:#5F6B7A"></i><i style="--c:#4a6bb0"></i></div>
     </div>
   </div>
-  <div class="sp-bar sp-top"></div><div class="sp-bar sp-bottom"></div>
   <button type="button" id="splash-skip">Saltar</button>
 </div>
 <header><div class="top">
@@ -620,7 +619,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ── PREP: hide brand logo before GSAP; set class synchronously ── */
-  if (!reducedMotion) document.body.classList.add('splash-active');
+  if (!reducedMotion) { document.body.classList.add('splash-active'); pantallaApertura(true); }
+  function pantallaApertura(on) { document.documentElement.classList.toggle('sp-on', on); document.querySelector('meta[name=theme-color]').content = on ? '#05080f' : '#f5f4f0'; }
 
   if (reducedMotion) {
     /* skip splash, just remove it */
@@ -641,7 +641,7 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
     else { window.addEventListener('load', function(){ if(window.gsap && window.ScrollTrigger){ gsap.registerPlugin(ScrollTrigger); fn(); } }); }
   }
 
-  setTimeout(function(){ if (!window.gsap) { var sp = document.getElementById('splash'); if (sp) sp.remove(); document.body.classList.remove('splash-active'); } }, 5000);
+  setTimeout(function(){ if (!window.gsap) { var sp = document.getElementById('splash'); if (sp) sp.remove(); document.body.classList.remove('splash-active'); pantallaApertura(false); } }, 5000);
 
   ready(function(){
 
@@ -726,9 +726,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       /* la salida corre a velocidad normal para que el cierre no se corte */
       .add(function() { tl.timeScale(1); }, 'out')
       .to([q('#splash-text'), q('.sp-ring'), q('#splash-skip')], { opacity: 0, y: -12, duration: 0.35, ease: 'power2.in' }, 'out')
-      .to(q('.sp-top'), { yPercent: -100, duration: 0.7, ease: 'power3.inOut' }, 'out+=0.15')
-      .to(q('.sp-bottom'), { yPercent: 100, duration: 0.7, ease: 'power3.inOut' }, 'out+=0.15')
       .add(function() {
+        pantallaApertura(false);
         var brand = document.querySelector('.brand img');
         if (!brand) return;
         gsap.set(core, { scale: 1 });
@@ -748,6 +747,7 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       if (splashDone) return;
       if (splash) { splash.style.display = 'none'; }
       document.body.classList.remove('splash-active');
+      pantallaApertura(false);
       splashDone = true;
 
       /* reveal real brand logo + nav */
