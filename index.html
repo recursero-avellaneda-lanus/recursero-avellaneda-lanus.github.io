@@ -174,10 +174,33 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 14px;box-shadow:var(--sh3);font-size:14px}
 #bar[hidden]{display:none}
 .has-bar{padding-bottom:110px}.has-bar .toast{bottom:150px}
-.sheetprev{background:linear-gradient(rgba(255,255,255,.92),rgba(255,255,255,.92)),url(logo.png) center/min(70%,380px) no-repeat,#fff}.sheetprev h2{margin:0 0 4px}.sheetprev .item{border-top:1px solid var(--line);padding:10px 0;font-size:14.5px;overflow-wrap:anywhere}.sheetprev .item b{display:block}
+.sheetprev{background:linear-gradient(rgba(255,255,255,.92),rgba(255,255,255,.92)),url(logo.png) center/min(70%,380px) no-repeat,#fff}.sheetprev{padding:34px 38px 26px}@media(max-width:560px){.sheetprev{padding:24px 20px 18px}}
 .acts2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
 #print,#print .wm{display:none}
-@media print{body>*:not(#print){display:none!important}body{background:#fff;padding:0}#print{display:block;color:#000;font-size:12pt;line-height:1.45}#print .item{border-top:1px solid #999;padding:8pt 0;break-inside:avoid;overflow-wrap:anywhere}#print .item b{display:block}#print a{color:#000}#print .wm{display:block;position:fixed;left:50%;top:50%;width:13cm;transform:translate(-50%,-50%);opacity:.09;z-index:-1}}
+@media print{body>*:not(#print){display:none!important}body{background:#fff;padding:0}#print{display:block;color:#000;padding:0 4mm}#print .sheet{font-size:11.5pt;color:#000}#print .sheet-hd{border-color:#000}#print .sheet li{border-color:#bbb;padding:14pt 0}#print .sheet a{color:#000;text-decoration:none}#print .sheet .url{display:block;font-size:8.5pt;color:#555;overflow-wrap:anywhere}#print .sheet-k,#print .sheet-d,#print .sheet dt,#print .sheet li::before,#print .sheet-pie{color:#444}@page{margin:16mm 15mm}#print .wm{display:block;position:fixed;left:50%;top:50%;width:13cm;transform:translate(-50%,-50%);opacity:.09;z-index:-1}}
+
+/* ── VIDA ───────────────────────────────────────────────── */
+#app .today:not(#fr)>div>small:first-child::before,.vivo::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#2E9D4E;margin-right:8px;vertical-align:1px;animation:vivo 1.8s ease-out infinite}
+@keyframes vivo{0%{box-shadow:0 0 0 0 rgba(46,157,78,.55)}70%{box-shadow:0 0 0 7px rgba(46,157,78,0)}100%{box-shadow:0 0 0 0 rgba(46,157,78,0)}}
+.vuelo{position:fixed;z-index:60;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent),0 0 18px var(--c);pointer-events:none}
+
+/* ── HOJA DE DERIVACIÓN ───────────────────────────────────── */
+.sheet{font-size:15px;line-height:1.65;color:var(--ink);letter-spacing:-.005em}
+.sheet-hd{padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.sheet-k{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.sheet-hd h2{font-size:27px;line-height:1.15;letter-spacing:-.035em;margin:10px 0 6px;font-weight:700}
+.sheet-d{font-size:13px;color:var(--mute)}
+.sheet ol{list-style:none;margin:6px 0 0;padding:0;counter-reset:i}
+.sheet li{display:grid;grid-template-columns:52px 1fr;padding:22px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.sheet li::before{counter-increment:i;content:counter(i,decimal-leading-zero);font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--mute);padding-top:4px}
+.sheet h3{margin:0 0 10px;font-size:18.5px;line-height:1.3;letter-spacing:-.025em;font-weight:650}
+.sheet dl{margin:0;display:grid;grid-template-columns:132px 1fr;gap:7px 16px}
+.sheet dt{font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+.sheet dd{margin:0;overflow-wrap:anywhere}
+.sheet a{color:var(--navy);font-weight:600;text-underline-offset:3px}
+.sheet .url{display:none}
+.sheet-pie{margin-top:18px;font-size:12px;color:var(--mute);text-align:center;letter-spacing:.02em}
+@media(max-width:560px){.sheet li{grid-template-columns:34px 1fr}.sheet dl{grid-template-columns:1fr;gap:0}.sheet dd{margin-bottom:9px}.sheet-hd h2{font-size:23px}}
 
 /* ── SPLASH ──────────────────────────────────────────────── */
 #splash{position:fixed;inset:0;height:100vh;height:100lvh;z-index:999;overflow:hidden;cursor:pointer;color:#f5f4f0}
@@ -419,10 +442,18 @@ function sheetRows(r){const hor=clean(r.hor),ins=/^inscripci[oó]n:\s*/i.test(ho
  return [['Dirección',address(r)],['Teléfono',publicPhones(r)],[ins?'Cómo inscribirse':'Horario',hor.replace(/^inscripci[oó]n:\s*/i,'')],['Cómo llegar',dirUrl(r)]].filter(x=>x[1])}
 const picked=()=>[...SEL].map(byId).filter(Boolean);
 const sheetText=()=>'Lugares a los que puede acudir\n\n'+picked().map(r=>[r.n,...sheetRows(r).map(([k,v])=>`${k}: ${v}`)].join('\n')).join('\n\n');
-const sheetHtml=()=>`<h2>Lugares a los que puede acudir</h2>`+picked().map(r=>`<div class="item"><b>${esc(r.n)}</b>${sheetRows(r).map(([k,v])=>`<div>${k}: ${k==='Cómo llegar'?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}</div>`).join('')}</div>`).join('');
+const sheetHtml=()=>`<div class="sheet"><div class="sheet-hd"><div class="sheet-k">Colegio de la Magistratura y la Función Judicial · Avellaneda-Lanús</div><h2>Lugares a los que puede acudir</h2><div class="sheet-d">${esc(new Date().toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}))}</div></div><ol>`+
+ picked().map(r=>`<li><div><h3>${esc(r.n)}</h3><dl>${sheetRows(r).map(([k,v])=>`<dt>${k}</dt><dd>${k==='Cómo llegar'?`<a href="${esc(v)}" target="_blank" rel="noopener">Abrir el recorrido en Google Maps</a><span class="url">${esc(v)}</span>`:esc(v)}</dd>`).join('')}</dl></div></li>`).join('')+
+ `</ol><p class="sheet-pie">Antes de ir, conviene llamar para confirmar días y horarios.</p></div>`;
 const pickBtn=id=>`<button class="btn" type="button" data-pick-r="${esc(id)}" aria-pressed="${SEL.has(id)}">${SEL.has(id)?'En la derivación ✓':'Agregar a derivación'}</button>`;
 const provBtn=id=>`<button class="btn" type="button" data-prov="${esc(id)}">Copiar para el proveído</button>`;
 const repBtn=id=>`<button class="link" type="button" data-rep="${esc(id)}">Reportar un error</button>`;
+function volarDerivacion(btn){const meta=$('#bar b');if(!window.gsap||!meta||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const a=btn.getBoundingClientRect(),z=meta.getBoundingClientRect(),c=getComputedStyle(btn.closest('.card')||document.body).getPropertyValue('--c').trim()||'#1F3864';
+ const d=document.createElement('i');d.className='vuelo';d.style.cssText=`left:${a.left+a.width/2}px;top:${a.top+a.height/2}px;--c:${c}`;document.body.appendChild(d);
+ const dx=z.left+z.width/2-(a.left+a.width/2),dy=z.top+z.height/2-(a.top+a.height/2),k={t:0};
+ gsap.to(k,{t:1,duration:.7,ease:'power2.inOut',onUpdate(){const t=k.t;d.style.transform=`translate(${dx*t}px,${dy*t-Math.sin(t*Math.PI)*Math.min(160,Math.abs(dx)*.4+60)}px) scale(${1-.45*t})`},
+  onComplete(){d.remove();gsap.fromTo('#bar',{scale:1},{scale:1.06,duration:.14,yoyo:true,repeat:1,ease:'power2.out',transformOrigin:'50% 100%',clearProps:'scale'});gsap.fromTo('#bar b',{scale:1.6,color:c},{scale:1,color:'inherit',duration:.5,ease:'back.out(3)',clearProps:'all'})}})}
 function syncSel(){document.querySelectorAll('[data-pick-r]').forEach(b=>{const on=SEL.has(b.dataset.pickR);b.setAttribute('aria-pressed',on);b.textContent=on?'En la derivación ✓':'Agregar a derivación'});
  const bar=$('#bar'),n=SEL.size;bar.hidden=!n;document.body.classList.toggle('has-bar',!!n);
  bar.innerHTML=n?`<span><b>${n}</b> recurso${n===1?'':'s'} para derivar</span><button class="btn pri" type="button" data-sheet>Armar hoja</button><button class="btn" type="button" data-empty>Vaciar</button>`:''}
@@ -445,7 +476,7 @@ function sendReport(how){const f=new FormData($('#repf'));const subject=`Recurse
 async function copyIn(b,t){await copy(t);const o=b.textContent;b.textContent='Copiado ✓';setTimeout(()=>b.textContent=o,1500)}
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  if(x=t('[data-prov]')){const r=byId(x.dataset.prov);if(r){copy(provText(r)).then(()=>{if(r.est==='A verificar'||oldNote(r))toast('Copiado. Atención: conviene confirmar el dato.')})}}
- else if(x=t('[data-pick-r]')){const id=x.dataset.pickR;SEL.has(id)?SEL.delete(id):SEL.add(id);syncSel()}
+ else if(x=t('[data-pick-r]')){const id=x.dataset.pickR,add=!SEL.has(id);add?SEL.add(id):SEL.delete(id);syncSel();if(add)volarDerivacion(x)}
  else if(x=t('[data-rep]'))showReport(x.dataset.rep);
  else if(t('[data-sheet]'))showSheet();
  else if(t('[data-empty]')){SEL.clear();syncSel()}
@@ -588,7 +619,10 @@ function drawMap(L){const el=$('#map');if(!el||!L)return;el.innerHTML='';
   top.slice(0,3).forEach(p=>L.polyline([[ref.lat,ref.lng],[p.lat,p.lng]],{color:'#0c0b09',weight:1.5,opacity:.45,dashArray:'4 6',interactive:false}).addTo(map));
   const o=ref.lat+','+ref.lng;
   if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3>${oldBadge(p.r)}</div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts">${pickBtn(p.r.id)}<a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
-  const b=[[ref.lat,ref.lng],...top.slice(0,5).map(p=>[p.lat,p.lng])];map.fitBounds(b,{padding:[40,40],maxZoom:16});return}
+  const b=[[ref.lat,ref.lng],...top.slice(0,5).map(p=>[p.lat,p.lng])];
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)map.fitBounds(b,{padding:[40,40],maxZoom:16});
+  else{const f0=local.length?local:all;if(f0.length)map.fitBounds(f0,{padding:[30,30],maxZoom:15,animate:false});setTimeout(()=>MAP===map&&map.flyToBounds(b,{padding:[40,40],maxZoom:16,duration:1.3}),250)}
+  return}
  if(near)near.innerHTML='';
  const fit=local.length?local:all;if(fit.length)map.fitBounds(fit,{padding:[30,30],maxZoom:15})}
 function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWith('mas')?'mas':h;
@@ -598,7 +632,7 @@ function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWit
  if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
 function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();const v=R.filter(r=>r.est==='A verificar').length;
  $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(FECHA_PUB||D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>window.__salida?window.__salida(route):route());
 const COLS={'ID':'id','Organismo / recurso':'n','Jurisdicción':'j','Área temática':'a','Subárea':'s','Servicios y prestaciones':'serv','Destinatarios':'dest','Dirección':'dir','Localidad':'loc','Teléfono':'tel','Celular / WhatsApp':'cel','Correo electrónico':'mail','Sitio web':'web','Horario':'hor','Recepción de oficios':'of','Referentes':'ref','Observaciones':'obs','Estado del dato':'est','Palabras clave':'kw','Fuente':'fue','Fecha del dato':'fec','Fuente web':'wsrc','Coordenadas':'coord'};
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -777,6 +811,13 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       }
     }
 
+    /* salida de la sección antes de cambiar de pestaña */
+    window.__salida = function(cb) {
+      if (!splashDone) { cb(); return; }
+      gsap.killTweensOf(app);
+      gsap.to(app, { opacity: 0, y: -8, duration: 0.16, ease: 'power2.in', onComplete: cb });
+    };
+
     /* ── 3. SECTION ANIMATION ────────────────────────────── */
     function animateSection() {
       stTriggers.forEach(function(t){ t.kill(); });
@@ -797,8 +838,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
       gsap.killTweensOf(allTargets);
       gsap.set(allTargets, { clearProps: 'all' });
 
-      /* #app wipe in */
-      gsap.fromTo(app, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: EASE_SOFT });
+      /* entrada de la sección */
+      gsap.fromTo(app, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', clearProps: 'transform' });
 
       /* h1 — line mask */
       if (h1) lineMaskReveal(h1, 0.0);
@@ -895,7 +936,8 @@ async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]
         { r: 245, a: Math.PI/4    }, { r: 245, a: 3*Math.PI/4   },
       ];
 
-      document.querySelectorAll('.card:not([data-gsap])').forEach(function(card, i) {
+      var nuevas = Array.prototype.slice.call(document.querySelectorAll('.card:not([data-gsap])'));
+      nuevas.forEach(function(card, i) {
         card.setAttribute('data-gsap', '1');
 
         if (i >= 30) {
