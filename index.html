@@ -168,7 +168,6 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 }
 
 /* ── DERIVACIÓN, DATO VIEJO Y REPORTE ────────────────────── */
-.old{display:inline-block;font-size:12px;color:#8a5a00;background:#fdf3dc;border-radius:999px;padding:2px 10px;margin-top:8px}
 .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .link{border:0;background:none;padding:6px 0;cursor:pointer;font-size:12.5px;color:var(--mute);text-decoration:underline}
 #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 14px;box-shadow:var(--sh3);font-size:14px}
@@ -326,7 +325,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const JC={'Avellaneda':'var(--av)','Lanús':'var(--la)','Provincia de Buenos Aires':'var(--pba)','Nación':'var(--nac)','Ciudad Autónoma de Buenos Aires':'var(--nac)','Departamento Judicial':'var(--dep)'};
 const JL=['Avellaneda','Lanús','Provincia de Buenos Aires','Nación','Departamento Judicial'];
-const SYN={crianza:['crianza','parentalidad','familias'],violencia:['violencia','genero','antipanico','comisaria de la mujer'],
+const SYN={ufi:['ufi','unidad funcional de instruccion','unidad funcional de flagrancia','fiscalia de juicio','fiscalia de ejecucion'],crianza:['crianza','parentalidad','familias'],violencia:['violencia','genero','antipanico','comisaria de la mujer'],
  genero:['genero','violencia','mujeres'],internacion:['internacion','guardia psiquiatrica','psiquiatr'],
  adicciones:['adiccion','consumo','cpa','sedronar','droga','alcohol'],consumo:['consumo','adiccion','cpa','sedronar'],droga:['consumo','adiccion','cpa','sedronar'],
  alcohol:['consumo','adiccion','cpa','alcohol'],chicos:['nin','adolescen','infanc'],menores:['nin','adolescen','infanc'],ninos:['nin','adolescen','infanc'],
@@ -383,10 +382,16 @@ function waLinks(s){const out=[];const re=/(?:\+?54\s?9?\s?)?(?:\(?0?11\)?[\s-]?
 function merged(){const base=D.recursos.map(r=>EDIT[r.id]?{...r,...EDIT[r.id].f,_ed:1,_del:EDIT[r.id].deleted}:r);
  for(const [id,e] of Object.entries(EDIT))if(!D.recursos.some(r=>r.id===id))base.push({id,...e.f,_ed:1,_del:e.deleted});
  return base.filter(r=>!r._del).map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
+/* Orden por nombre con números en orden (1, 2, 10). Las fiscalías del departamento (UFI, Flagrancia, Juicio, Ejecución)
+   comparten una sola numeración, del 1 al 14: se ordenan juntas por número. Las del fuero juvenil (UFRPJ) van aparte. */
+const sortKey=n=>{n=String(n||'');const m=n.match(/^(UFI\b|Unidad Funcional de (Instrucción|Flagrancia)|Fiscalía de (Juicio|Ejecución))(?!.*UFRPJ).*?N\.º\s*(\d+)/i);
+ return m?'Unidad Funcional de Instrucción N.º '+m[4]:n};
+const byName=(a,b)=>sortKey(a.n).localeCompare(sortKey(b.n),'es',{numeric:true,sensitivity:'base'});
 function search(){const toks=norm(st.q).split(/\s+/).filter(t=>t.length>1);
  let L=R.filter(r=>(!st.j||r.j===st.j)&&(!st.a||r.a===st.a)&&(!st.ex||!st.ex.split('|').includes(r.j)));
  if(toks.length){L=L.map(r=>{let sc=0;for(const t of toks){const al=[t,...(SYN[t]||[])];const hit=al.some(a=>r._t.includes(a));if(!hit)return null;sc+=al.some(a=>r._n.includes(a))?5:1}
-  return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r)}
+  return {r,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc||byName(a.r,b.r)).map(x=>x.r)}
+ else L=[...L].sort(byName);
  return L}
 function mapAddr(r){let d=String(r.dir||'').split('·')[0].trim();if(!d||/reservad|^a confirmar/i.test(d))return '';
  d=d.replace(/^[^:\d]{2,45}:\s*/,'').replace(/\s*\([^)]*\)/g,'').replace(/\bN\.?\s?º\s*/gi,'').replace(/\bs\/n\b/gi,'').replace(/(\d+)[-\/]\d+/g,'$1')
@@ -402,7 +407,7 @@ function mapQ(r){const d=mapAddr(r);if(!d)return '';const loc=String(r.loc||'').
 function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=mapQ(r);
  const deOnly=/domicilio electr/i.test(r.of);
  return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>${r._ed?' <span class="pill">Editado</span>':''}
- <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}${oldBadge(r)}</div><div class="bd">
+ <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}</div><div class="bd">
  ${r.dir?`<div class="kv">${ic('pin')}<span>${esc(r.dir)}${r.loc?', '+esc(r.loc):''}</span></div>`:''}
  ${r.tel?`<div class="kv">${ic('tel')}<span>${esc(r.tel)}</span></div>`:''}
  ${r.cel?`<div class="kv">${ic('wa')}<span>${esc(r.cel)}</span></div>`:''}
@@ -420,15 +425,6 @@ function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=
 const MAIL_REPORTE='comisionfamiliaavln@gmail.com';
 const SEL=new Set();
 const byId=id=>R.find(r=>r.id===id);
-function oldNote(r){const f=String(r.fec||'').trim(),now=new Date(),limit=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
- if(!f||/sin fecha/i.test(f))return 'dato sin fecha, conviene confirmar';
- const years=(f.match(/(19|20)\d\d/g)||[]).map(Number);if(!years.length)return '';
- let m,d;
- if(m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))d=new Date(+m[3],+m[2]-1,+m[1]);
- else if(m=f.match(/^(\d{1,2})\/(\d{4})$/))d=new Date(+m[2],+m[1],0);
- else d=new Date(Math.max(...years),11,31);
- return d<limit?`dato de ${d.getFullYear()}, conviene confirmar`:''}
-const oldBadge=r=>{const t=oldNote(r);return t?`<br><span class="old">${esc(t[0].toUpperCase()+t.slice(1))}</span>`:''};
 const clean=t=>String(t||'').trim().replace(/[.;\s]+$/,'');
 function address(r){const d=clean(r.dir);if(!d||/reservad|^a confirmar/i.test(d))return '';const l=clean(r.loc);return l&&!norm(d).includes(norm(l))?d+', '+l:d}
 const cels=r=>String(r.cel||'').split('·').map(clean).filter(c=>c&&!/anterior/i.test(c));
@@ -475,7 +471,7 @@ function sendReport(how){const f=new FormData($('#repf'));const subject=`Recurse
 /* Dentro de un diálogo el aviso flotante queda tapado: la copia se confirma en el botón. */
 async function copyIn(b,t){await copy(t);const o=b.textContent;b.textContent='Copiado ✓';setTimeout(()=>b.textContent=o,1500)}
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
- if(x=t('[data-prov]')){const r=byId(x.dataset.prov);if(r){copy(provText(r)).then(()=>{if(r.est==='A verificar'||oldNote(r))toast('Copiado. Atención: conviene confirmar el dato.')})}}
+ if(x=t('[data-prov]')){const r=byId(x.dataset.prov);if(r){copy(provText(r))}}
  else if(x=t('[data-pick-r]')){const id=x.dataset.pickR,add=!SEL.has(id);add?SEL.add(id):SEL.delete(id);syncSel();if(add)volarDerivacion(x)}
  else if(x=t('[data-rep]'))showReport(x.dataset.rep);
  else if(t('[data-sheet]'))showSheet();
@@ -618,7 +614,7 @@ function drawMap(L){const el=$('#map');if(!el||!L)return;el.innerHTML='';
   const ord=pts.map(p=>({...p,d:distM(ref,p)})).sort((a,b)=>a.d-b.d);const top=ord.slice(0,20);
   top.slice(0,3).forEach(p=>L.polyline([[ref.lat,ref.lng],[p.lat,p.lng]],{color:'#0c0b09',weight:1.5,opacity:.45,dashArray:'4 6',interactive:false}).addTo(map));
   const o=ref.lat+','+ref.lng;
-  if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3>${oldBadge(p.r)}</div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts">${pickBtn(p.r.id)}<a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
+  if(near)near.innerHTML=`<h2>Más cercanos a ${esc(ref.label)}</h2><p class="count">Distancia en línea recta${ms.a||ms.j||ms.q?', con los filtros elegidos':''}. "Cómo llegar" abre Google Maps con el recorrido a pie.</p>`+(top.length?`<div class="grid">${top.map(p=>`<article class="card" style="--c:${JC[p.r.j]||'var(--dep)'}"><div class="hd"><span class="tag"><span class="dot" style="background:${JC[p.r.j]||'var(--dep)'}"></span>${esc(fmtD(p.d))} · ${esc(p.r.s||p.r.a)}</span><h3>${esc(p.r.n)}</h3></div><div class="bd"><div class="kv">${ic('pin')}<span>${esc(p.r.dir)}${p.r.loc?', '+esc(p.r.loc):''}</span></div>${p.r.tel?`<div class="kv">${ic('tel')}<span>${esc(p.r.tel)}</span></div>`:''}${p.r.hor?`<div class="kv">${ic('clock')}<span>${esc(p.r.hor)}</span></div>`:''}</div><div class="acts">${pickBtn(p.r.id)}<a class="btn" href="#buscar" data-find="${esc(p.r.n)}">Ver ficha</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div></article>`).join('')}</div>`:'<div class="empty">No hay recursos con ubicación para los filtros elegidos.</div>');
   const b=[[ref.lat,ref.lng],...top.slice(0,5).map(p=>[p.lat,p.lng])];
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)map.fitBounds(b,{padding:[40,40],maxZoom:16});
   else{const f0=local.length?local:all;if(f0.length)map.fitBounds(f0,{padding:[30,30],maxZoom:15,animate:false});setTimeout(()=>MAP===map&&map.flyToBounds(b,{padding:[40,40],maxZoom:16,duration:1.3}),250)}
