@@ -33,7 +33,6 @@ header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:10;bo
 .brand small{display:block;font-weight:400;font-size:12px;color:var(--mute);letter-spacing:.005em}
 .credit{display:flex;gap:16px;align-items:center;border-top:1px solid var(--line);padding-top:18px;margin-bottom:12px;color:var(--ink);font-size:14px}
 .credit img{width:52px;height:52px;border-radius:50%;background:var(--card);flex:none;box-shadow:var(--sh1)}
-.adminblock{display:none}.is-admin .adminblock{display:block}
 nav{display:flex;gap:2px;overflow-x:auto}
 nav a{flex:none;color:var(--mute);text-decoration:none;padding:8px 14px;border-radius:999px;white-space:nowrap;font-weight:500;font-size:13.5px;min-height:40px;display:flex;align-items:center;letter-spacing:-.01em;transition:background var(--dur) var(--std),color var(--dur) var(--std)}
 nav a[aria-current=page]{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
@@ -139,7 +138,6 @@ dialog::backdrop{background:rgba(0,0,0,.52);backdrop-filter:blur(6px)}
 .form textarea{min-height:72px;resize:vertical}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dlgf{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
-.admin{display:none}.is-admin .admin{display:inline-flex}
 .pill{font-size:11px;border-radius:999px;padding:3px 10px;background:var(--debg);color:var(--de);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 
 /* ── SCROLL ──────────────────────────────────────────────── */
@@ -317,7 +315,6 @@ html.sp-on #splash-skip{bottom:164px}
 <div id="bar" hidden></div>
 <dialog id="dlg2"></dialog>
 <div id="print"></div>
-<dialog id="dlg"><form class="form" id="frm"></form><div class="dlgf"><button class="btn admin" id="del" type="button">Ocultar recurso</button><button class="btn" id="cancel" type="button">Cancelar</button><button class="btn pri" id="save" type="button">Guardar</button></div></dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -333,7 +330,7 @@ const SYN={ufi:['ufi','unidad funcional de instruccion','unidad funcional de fla
  psicologo:['psicolog','salud mental'],psicologia:['psicolog','salud mental'],turno:['turno','guardia'],policia:['comisaria','policia'],
  aborto:['ive','ile','interrupcion'],ive:['ive','ile','interrupcion'],calle:['situacion de calle','parador'],abogado:['patrocinio','abogac','defensoria','consultorio juridico'],
  abogada:['patrocinio','abogac','defensoria','consultorio juridico'],varones:['varones','masculinidad','re.ma'],masculinidades:['masculinidad','varones','re.ma']};
-let D=null,R=[],EDIT={},db=null,user=null,isAdmin=false;
+let D=null,R=[];
 var JUR_COLOR={'Avellaneda':'--av','Lanús':'--la','Provincia de Buenos Aires':'--pba','Nación':'--nac','Departamento Judicial':'--dep'};
 var orbSlots=[
   {id:'od0',r:100,speed:18,angle:0},
@@ -345,7 +342,7 @@ var orbSlots=[
 function populateOrbitCards(){
   if(!R||!R.length)return;
   var cs2=getComputedStyle(document.documentElement);
-  var pool=R.filter(function(r){return r.n&&r.j&&!r._del;});
+  var pool=R.filter(function(r){return r.n&&r.j;});
   var byJ={};
   pool.forEach(function(r){(byJ[r.j]=byJ[r.j]||[]).push(r);});
   var picks=[],used={};
@@ -379,9 +376,7 @@ const IC={pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><ci
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 function waLinks(s){const out=[];const re=/(?:\+?54\s?9?\s?)?(?:\(?0?11\)?[\s-]?|15[\s-]?)(\d{4})[\s-]?(\d{4})/g;let m;
  while((m=re.exec(s||''))){out.push('54911'+m[1]+m[2])}return [...new Set(out)].slice(0,2)}
-function merged(){const base=D.recursos.map(r=>EDIT[r.id]?{...r,...EDIT[r.id].f,_ed:1,_del:EDIT[r.id].deleted}:r);
- for(const [id,e] of Object.entries(EDIT))if(!D.recursos.some(r=>r.id===id))base.push({id,...e.f,_ed:1,_del:e.deleted});
- return base.filter(r=>!r._del).map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
+function merged(){return D.recursos.map(r=>({...r,_t:norm([r.n,r.j,r.a,r.s,r.serv,r.dest,r.dir,r.loc,r.tel,r.cel,r.mail,r.hor,r.of,r.ref,r.obs,r.kw].join(' ')),_n:norm(r.n)}))}
 /* Orden por nombre con números en orden (1, 2, 10). Las fiscalías del departamento (UFI, Flagrancia, Juicio, Ejecución)
    comparten una sola numeración, del 1 al 14: se ordenan juntas por número. Las del fuero juvenil (UFRPJ) van aparte. */
 const sortKey=n=>{n=String(n||'');const m=n.match(/^(UFI\b|Unidad Funcional de (Instrucción|Flagrancia)|Fiscalía de (Juicio|Ejecución))(?!.*UFRPJ).*?N\.º\s*(\d+)/i);
@@ -406,7 +401,7 @@ function mapQ(r){const d=mapAddr(r);if(!d)return '';const loc=String(r.loc||'').
  return encodeURIComponent(s)}
 function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=waLinks(r.cel);const q=mapQ(r);
  const deOnly=/domicilio electr/i.test(r.of);
- return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>${r._ed?' <span class="pill">Editado</span>':''}
+ return `<article class="card" style="--c:${c}"><div class="hd"><span class="tag"><span class="dot" style="background:${c}"></span>${esc(r.j)} · ${esc(r.s||r.a)}</span>
  <h3>${esc(r.n)}</h3>${r.serv?`<div class="sub">${esc(r.serv)}</div>`:''}</div><div class="bd">
  ${r.dir?`<div class="kv">${ic('pin')}<span>${esc(r.dir)}${r.loc?', '+esc(r.loc):''}</span></div>`:''}
  ${r.tel?`<div class="kv">${ic('tel')}<span>${esc(r.tel)}</span></div>`:''}
@@ -419,8 +414,7 @@ function card(r){const c=JC[r.j]||'var(--dep)',v=r.est==='A verificar';const ws=
  <div class="acts">${provBtn(r.id)}${pickBtn(r.id)}${q?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Ver en mapa</a>`:''}
  ${ws.map(n=>`<a class="btn" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`).join('')}
  ${r.mail?`<button class="btn" data-copy="${esc((r.mail.match(/[\w.+-]+@[\w.-]+\.\w+/)||[r.mail])[0])}">Copiar correo</button>`:''}
- ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}
- <button class="btn admin" data-edit="${esc(r.id)}">Editar</button></div></article>`}
+ ${r.tel?`<button class="btn" data-copy="${esc(r.tel)}">Copiar teléfono</button>`:''}</div></article>`}
 /* ── Proveído, hoja de derivación, antigüedad del dato y reporte de errores ── */
 const MAIL_REPORTE='comisionfamiliaavln@gmail.com';
 const SEL=new Set();
@@ -486,14 +480,13 @@ function vBuscar(){const areas=[...new Set(R.map(r=>r.a))].sort();const L=search
  <div class="search">${'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'}<input id="q" type="search" autocomplete="off" placeholder="Escriba una palabra" value="${esc(st.q)}" aria-label="Buscar"></div>
  <div class="chips" role="group" aria-label="Jurisdicción">${JL.map(j=>`<button class="chip" data-j="${esc(j)}" aria-pressed="${st.j===j}"><span class="dot" style="background:${JC[j]}"></span>${esc(j==='Provincia de Buenos Aires'?'Provincia':j)}</button>`).join('')}</div>
  <div class="row"><select id="area" aria-label="Área temática"><option value="">Todas las áreas</option>${areas.map(a=>`<option ${st.a===a?'selected':''}>${esc(a)}</option>`).join('')}</select>
- ${!idle?'<button class="btn" id="clr">Limpiar búsqueda</button>':''}<button class="btn admin pri" id="nuevo">Agregar recurso</button></div>
+ ${!idle?'<button class="btn" id="clr">Limpiar búsqueda</button>':''}</div>
  <div id="res"></div>`;
  drawRes();
  $('#q').addEventListener('input',e=>{st.q=e.target.value;drawRes()});
  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{st.j=st.j===b.dataset.j?'':b.dataset.j;st.ex='';vBuscar()});
  $('#area').onchange=e=>{st.a=e.target.value;st.ex='';vBuscar()};
- $('#clr')&&($('#clr').onclick=()=>{st.q='';st.j='';st.a='';st.ex='';vBuscar()});
- $('#nuevo').onclick=()=>openEdit(null)}
+ $('#clr')&&($('#clr').onclick=()=>{st.q='';st.j='';st.a='';st.ex='';vBuscar()})}
 function drawRes(){const idle=!st.q&&!st.j&&!st.a&&!st.ex;const L=search();const el=$('#res');
  if(idle){el.innerHTML=`<h2>Accesos directos</h2><div class="chips">${QUICK.map((x,i)=>`<button class="chip" data-qk="${i}">${esc(x[0])}</button>`).join('')}</div>
  <h2>¿Qué hacer ante…?</h2><div class="guia">${D.guia.map((g,i)=>`<button data-g="${i}"><b>${esc(g.sit)}</b><span>${esc(g.rec)}</span></button>`).join('')}</div>`;
@@ -535,23 +528,12 @@ function vTurnos(){const now=new Date(),y=now.getFullYear();const B=D.sheets.tur
  const fj=$('#fj');if(fj){const d=()=>{const r=fer.rows[fj.value];$('#fr').innerHTML=`<div><small>Del 1 al 15 de enero</small><b>${esc(r[1])}</b></div><div><small>Del 16 al 31 de enero</small><b>${esc(r[2])}</b></div>`};fj.onchange=d;fj.value='5';d()}}
 function vCorreos(){$('#app').innerHTML=`<h1>Correos para oficios</h1><p class="lead">${esc(D.sheets.correos.sub)}</p><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qc" type="search" placeholder="Filtrar por organismo o localidad" aria-label="Filtrar"></div><div id="rc">${sheet('correos',{drop:1})}</div>`;
  $('#qc').addEventListener('input',e=>{const t=norm(e.target.value);document.querySelectorAll('#rc tbody tr').forEach(tr=>tr.style.display=norm(tr.textContent).includes(t)?'':'none')})}
-function vMas(){const ver=R.filter(r=>r.est==='A verificar');
+function vMas(){
  $('#app').innerHTML=`<h1>Más información</h1><div class="chips">${[['dual','Dispositivo dual'],['spb','Unidades del SPB'],['docs','Documentos']].map(x=>`<a class="chip" href="#mas-${x[0]}">${x[1]}</a>`).join('')}</div>
  <h2 id="mas-dual">${esc(D.sheets.dual.title)}</h2><p class="lead">${esc(D.sheets.dual.sub)}</p>${sheet('dual')}
  <h2 id="mas-spb">${esc(D.sheets.spb.title)}</h2><p class="lead">${esc(D.sheets.spb.sub)}</p>${sheet('spb')}
- <h2 id="mas-docs">Documentos</h2>${sheet('docs')}
- ${isAdmin?`<div class="adminblock"><h2 id="mas-verif">Datos a verificar (visible solo en modo edición)</h2>${table({head:['Recurso','Jurisdicción','Qué hay que verificar'],rows:ver.map(r=>[r.n,r.j,r.obs])},true)}</div>`:''}`}
-const FIELDS=[['n','Organismo / recurso'],['j','Jurisdicción','sel'],['a','Área temática','sel'],['s','Subárea'],['serv','Servicios y prestaciones','ta'],['dest','Destinatarios'],['dir','Dirección'],['loc','Localidad'],['tel','Teléfono'],['cel','Celular / WhatsApp'],['mail','Correo electrónico'],['web','Sitio web'],['hor','Horario'],['of','Recepción de oficios','ta'],['ref','Referentes'],['obs','Observaciones','ta'],['est','Estado del dato','sel'],['fue','Fuente'],['fec','Fecha del dato']];
-let curId=null;
-function openEdit(id){curId=id;const r=id?R.find(x=>x.id===id):{j:'Avellaneda',est:'Vigente según fuente',fec:new Date().toLocaleDateString('es-AR')};
- const opts={j:[...JL,'Ciudad Autónoma de Buenos Aires'],a:[...new Set(D.recursos.map(x=>x.a))],est:['Vigente según fuente','Verificado en fuente web','A verificar']};
- $('#frm').innerHTML=`<h2 style="margin:0">${id?'Editar recurso':'Agregar recurso'}</h2><div class="f2">${FIELDS.map(([k,l,t])=>`<label>${l}${t==='sel'?`<select name="${k}">${opts[k].map(o=>`<option ${r[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:t==='ta'?`<textarea name="${k}">${esc(r[k]||'')}</textarea>`:`<input name="${k}" value="${esc(r[k]||'')}">`}</label>`).join('')}</div><p class="sub">Los cambios se ven al instante para quienes ingresan con su cuenta. En el enlace público se ven cuando se publica la versión actualizada.</p>`;
- $('#del').style.display=id?'':'none';$('#dlg').showModal()}
-async function saveEdit(del){if(!db)return toast('La edición no está disponible en esta vista');const f={};new FormData($('#frm')).forEach((v,k)=>f[k]=String(v).trim());
- if(!del&&!f.n)return toast('Falta el nombre del recurso');const id=curId||('N-'+Date.now().toString(36));
- try{await db.collection('ediciones').doc(id).set({f,deleted:!!del,at:new Date().toISOString()});$('#dlg').close();toast(del?'Recurso ocultado':'Cambios guardados')}catch(e){toast('No se pudo guardar: '+(e&&e.code||'error'))}}
-$('#save').onclick=()=>saveEdit(false);$('#cancel').onclick=()=>$('#dlg').close();$('#del').onclick=()=>{if($('#del').dataset.c){delete $('#del').dataset.c;saveEdit(true)}else{$('#del').dataset.c=1;$('#del').textContent='Confirmar: ocultar';setTimeout(()=>{delete $('#del').dataset.c;$('#del').textContent='Ocultar recurso'},4000)}};
-document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);const ed=e.target.closest('[data-edit]');if(ed)openEdit(ed.dataset.edit);const fd=e.target.closest('[data-find]');if(fd){st.q=fd.dataset.find;st.j='';st.a='';st.ex=''}});
+ <h2 id="mas-docs">Documentos</h2>${sheet('docs')}`}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy(c.dataset.copy);const fd=e.target.closest('[data-find]');if(fd){st.q=fd.dataset.find;st.j='';st.a='';st.ex=''}});
 /* Mapa propio: OpenStreetMap con Leaflet, cargado solo al abrir la sección. Usa la columna Coordenadas de data/recursos.csv ("-34.676354, -58.348411", como las copia Google Maps). */
 let LL=null,MAP=null;const ms={j:'',a:'',q:'',ref:null};
 function loadLeaflet(){if(LL)return LL;LL=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.appendChild(l);
@@ -626,7 +608,7 @@ function route(){const h=(location.hash||'#buscar').slice(1);const v=h.startsWit
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
  ({buscar:vBuscar,oficios:vOficios,turnos:vTurnos,correos:vCorreos,mapa:vMapa,mas:vMas}[v]||vBuscar)();
  if(h.startsWith('mas-'))document.getElementById(h)?.scrollIntoView();else window.scrollTo(0,0)}
-function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();const v=R.filter(r=>r.est==='A verificar').length;
+function refresh(){R=merged();populateOrbitCards&&populateOrbitCards();
  $('#foot').innerHTML=`<div class="credit"><img src="logo.png" alt=""><div>Elaborado por la <b>Comisión de Familia del Colegio de la Magistratura y la Función Judicial de Avellaneda-Lanús</b>.</div></div>Recursero Integral del Departamento Judicial Avellaneda-Lanús · ${R.length} recursos · Actualizado el ${esc(FECHA_PUB||D.updated)}. Colores: <span style="color:var(--av)">●</span> Avellaneda <span style="color:var(--la)">●</span> Lanús <span style="color:var(--pba)">●</span> Provincia <span style="color:var(--nac)">●</span> Nación <span style="color:var(--dep)">●</span> Departamento Judicial.`}
 window.addEventListener('hashchange',()=>window.__salida?window.__salida(route):route());
 const COLS={'ID':'id','Organismo / recurso':'n','Jurisdicción':'j','Área temática':'a','Subárea':'s','Servicios y prestaciones':'serv','Destinatarios':'dest','Dirección':'dir','Localidad':'loc','Teléfono':'tel','Celular / WhatsApp':'cel','Correo electrónico':'mail','Sitio web':'web','Horario':'hor','Recepción de oficios':'of','Referentes':'ref','Observaciones':'obs','Estado del dato':'est','Palabras clave':'kw','Fuente':'fue','Fecha del dato':'fec','Fuente web':'wsrc','Coordenadas':'coord'};
@@ -642,10 +624,7 @@ async function loadCsv(){try{const r=await fetch('data/recursos.csv',{cache:'no-
   const mod=new Date(r.headers.get('Last-Modified')||NaN);if(!isNaN(mod))FECHA_PUB=mod.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'});
   const L=rows.map(r=>{const o={};Object.values(COLS).forEach(k=>o[k]='');h.forEach((k,i)=>{if(k)o[k]=String(r[i]??'').trim()});return o}).filter(o=>o.id&&o.n);
   return L.length?L:null}catch(e){return null}}
-Promise.all([fetch('data/data.json',{cache:'no-cache'}).then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route();initDb()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
-async function initDb(){try{const c=window.claude;if(!c||!c.use)return;[db,user]=await Promise.all([c.use('db'),c.use('user')]);
- if(user){isAdmin=!!(await user.canEdit())}document.body.classList.toggle('is-admin',isAdmin&&!!db);
- if(!db)return;db.collection('ediciones').onSnapshot(s=>{EDIT={};s.docs.forEach(d=>{if(d.exists)EDIT[d.id]=d.data()});refresh();const h=(location.hash||'#buscar').slice(1);if(h==='buscar'||h===''){$('#res')?drawRes():null}},()=>{})}catch(e){}}
+Promise.all([fetch('data/data.json',{cache:'no-cache'}).then(r=>r.json()),loadCsv()]).then(([d,s])=>{D=d;if(s)D.recursos=s;refresh();route()}).catch(()=>{$('#app').innerHTML='<div class="empty">No se pudieron cargar los datos. Recargue la página.</div>'});
 }
 </script>
 

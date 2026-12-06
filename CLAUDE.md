@@ -7,7 +7,7 @@ Página web institucional elaborada por la Comisión de Familia del Colegio de l
 - `index.html`: página completa (buscador, Enviar un oficio, Turnos y feria, Correos, Más). HTML, CSS y JS en un solo archivo, sin dependencias.
 - Recursos: la fuente única es `data/recursos.csv` (encabezados iguales a los de la constante `COLS` de `index.html`). La planilla de Google "Recursero Avellaneda-Lanús · Datos" dejó de usarse: lo que se edite ahí no se ve. Si el CSV falta o no tiene las columnas ID y Organismo / recurso, se usan los recursos de `data/data.json`.
 - Cómo editar recursos: traer primero lo último de GitHub (`git pull`), editar el CSV respetando las comillas, no repetir ni reutilizar un ID (`R-###`), actualizar "Fecha del dato", y confirmar y subir. La página publicada se actualiza en 1 o 2 minutos. Todo lo que se sube es público y queda en el historial.
-- `data/data.json`: respaldo (desactualizado desde la migración) de los recursos y fuente única de las demás secciones (vías de oficio, correos, turnos, dispositivo dual, SPB, documentos). Las hojas FUENTES y REGISTRO quedan solo en el Excel maestro (no se publican); en Documentos se publican solo guías, protocolos y mapas.
+- `data/data.json`: respaldo de los recursos (copia del CSV, actualizada el 06/12/2026; al cambiar muchos recursos, volver a generarla) y fuente única de las demás secciones (vías de oficio, correos, turnos, dispositivo dual, SPB, documentos). Las hojas FUENTES y REGISTRO quedan solo en el Excel maestro (no se publican); en Documentos se publican solo guías, protocolos y mapas.
 - Recursos judiciales: 36 dependencias del Poder Judicial tomadas de la Guía Judicial de la SCBA (R-273 a R-308). Las del Ministerio Público no se cargaron porque su mapa solo muestra los datos de a una dependencia, con reCAPTCHA.
 - Accesos directos: "Juzgados, fiscalías y defensorías" filtra jurisdicción Departamento Judicial; "Organismos provinciales y nacionales (informes y oficios)" muestra el resto del área de acceso a la justicia.
 - "Ver en mapa": la búsqueda se arma con `mapAddr`/`mapQ` en `index.html`, que toman la primera dirección y quitan paréntesis, pisos y entrecalles. Las direcciones "Reservada" o "A confirmar" no muestran el botón.
@@ -19,15 +19,14 @@ Página web institucional elaborada por la Comisión de Familia del Colegio de l
 - El Excel maestro (`RECURSERO INTEGRAL ... .xlsx`) y el CSV del mapa quedan fuera del repositorio, como copia privada. El Excel contiene las hojas PERSONAL CRÍA. MUJER AV y DATOS A VERIFICAR, que no deben publicarse.
 - `logo.png`: sello del Colegio.
 - Mapa publicado: https://www.google.com/maps/d/viewer?mid=1LoWx6VOnpTh5_OFYM_G00oGp9GIVKmg
-- El modo edición de la versión anterior usaba la base de datos de Claude (`window.claude`); en GitHub Pages no existe y la página funciona sin él. La lista de datos a verificar solo se genera en ese modo.
+- El modo edición de la versión anterior (base de datos de Claude, `window.claude`) se quitó el 06/12/2026. Los recursos se editan solo en `data/recursos.csv`. La lista de datos a verificar no se muestra en la página.
 - Actualización de archivos del sitio: subir los archivos por la web de GitHub (Add file > Upload files) y confirmar con Commit changes.
 
 ## Próximos pasos
-1. Quitar el código del modo edición de Claude, que ya no se usa.
-2. Agregar a `export_app.py` el filtro de celulares personales en Referentes.
-3. Revisar correos que podrían ser personales (por ejemplo, cuentas de Gmail, Yahoo o Hotmail con nombre de persona).
-4. Opcional: llevar a CSV otras secciones (turnos, correos).
-5. Opcional: dominio propio.
+1. Agregar a `export_app.py` el filtro de celulares personales en Referentes.
+2. Revisar correos que podrían ser personales (por ejemplo, cuentas de Gmail, Yahoo o Hotmail con nombre de persona).
+3. Opcional: llevar a CSV otras secciones (turnos, correos).
+4. Opcional: dominio propio.
 
 ## Criterios
 - Tono institucional, sin coloquialismos.
